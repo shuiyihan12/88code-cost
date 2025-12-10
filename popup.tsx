@@ -21,6 +21,7 @@ import { useSettings } from "./hooks/useSettings"
 import { usePaygoUsageStats } from "./hooks/usePaygoUsageStats"
 import packageJson from "./package.json"
 import { useResetWindowTracker } from "./hooks/useResetWindowTracker"
+import { useVersionCheck } from "./hooks/useVersionCheck"
 import { browserAPI } from "./lib/browser-api"
 import { extractResetTimes } from "./lib/utils/resetTime"
 import { ViewType, ThemeType } from "./types"
@@ -30,11 +31,33 @@ if (process.env.NODE_ENV === "development") {
   eruda.init()
 }
 
+// 更新提示横幅24小时抑制配置
+const UPDATE_BANNER_SUPPRESS_KEY = "update_banner_suppressed_until"
+
+// 检查更新提示横幅是否在抑制期内
+const isBannerSuppressed = (): boolean => {
+  try {
+    const suppressUntil = localStorage.getItem(UPDATE_BANNER_SUPPRESS_KEY)
+    if (suppressUntil && Date.now() < parseInt(suppressUntil)) {
+      return true
+    }
+    // 过期则清除
+    if (suppressUntil) {
+      localStorage.removeItem(UPDATE_BANNER_SUPPRESS_KEY)
+    }
+  } catch (error) {
+    // 忽略 localStorage 错误
+  }
+  return false
+}
+
 function IndexPopup() {
   const [currentView, setCurrentView] = useState<ViewType>(ViewType.MAIN)
   const [isRefreshing, setIsRefreshing] = useState(false)
+  const [updateBannerDismissed, setUpdateBannerDismissed] = useState(false)
   const { tokenData, loading: authLoading, retry } = useAuth()
   const { settings, loading: settingsLoading, saveSettings, resetSettings } = useSettings()
+  const { hasUpdate, latestVersion, releaseUrl } = useVersionCheck()
 
   // 使用 Hook 获取数据
   const {
@@ -99,6 +122,13 @@ function IndexPopup() {
     saveSettings({ theme })
   }
 
+  // 处理"稍后提醒"按钮点击 - 24小时抑制
+  const handleRemindLater = () => {
+    const suppressUntil = Date.now() + 24 * 60 * 60 * 1000 // 24小时后
+    localStorage.setItem(UPDATE_BANNER_SUPPRESS_KEY, suppressUntil.toString())
+    setUpdateBannerDismissed(true) // 同时在当前会话中隐藏
+  }
+
   // popup 打开时更新图标状态
   // 注意：不再主动调用 handleRefresh()，因为优化后的 hooks 会自动从缓存加载数据
   useEffect(() => {
@@ -114,9 +144,7 @@ function IndexPopup() {
       })
     })
 
-    if (tokenData.isValid) {
-      console.log("[Popup] Popup 已打开，hooks 将自动从缓存加载数据（秒开优化）")
-    }
+    // Popup 已打开，hooks 将自动从缓存加载数据（秒开优化）
   }, [tokenData.isValid])
 
   // 统一的自动刷新定时器
@@ -130,10 +158,7 @@ function IndexPopup() {
       ? settings.autoRefreshInterval * 1000
       : 30 * 1000
 
-    console.log(`[Popup] 启用自动刷新，间隔 ${interval / 1000} 秒`)
-
     const timer = setInterval(() => {
-      console.log("[Popup] 自动刷新数据")
       // 直接调用刷新函数，避免依赖 handleRefresh 引用
       refreshDashboard()
       refreshSubscriptions()
@@ -167,7 +192,6 @@ function IndexPopup() {
 
   // 窗口开始时的统一刷新回调
   const onWindowStartRefresh = async (): Promise<void> => {
-    console.log("[Popup] 执行窗口开始的统一刷新")
     await Promise.all([refreshDashboard(), refreshSubscriptions()])
   }
 
@@ -202,20 +226,10 @@ function IndexPopup() {
     onWindowStartRefresh: onWindowStartRefresh,
     hasEligibleSubscriptions: hasEligibleSubscriptions,
     onResetTriggered: () => {
-      console.log("[Popup] 重置窗口触发刷新")
       handleRefresh()
     },
     cooldownEndTimes: resetTimes
   })
-
-  // 调试信息：显示重置窗口状态
-  useEffect(() => {
-    if (resetWindowStatus.inWindow && resetTimes.length > 0) {
-      console.log(
-        `[Popup] 当前在重置窗口内，正在追踪 ${resetWindowStatus.trackedCount} 个重置时间`
-      )
-    }
-  }, [resetWindowStatus.inWindow, resetWindowStatus.trackedCount, resetTimes.length])
 
   // 主题切换
   useEffect(() => {
@@ -298,6 +312,38 @@ function IndexPopup() {
                   </div>
                 </div>
               </div>
+
+              {/* 版本更新提示横幅 - 极简单行设计 */}
+              {tokenData.isValid && hasUpdate && !updateBannerDismissed && !isBannerSuppressed() && latestVersion && releaseUrl && (
+                <div className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 dark:border-green-900 dark:bg-green-900/20">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      <span className="text-base">🎉</span>
+                      <p className="text-sm font-medium text-green-800 dark:text-green-200">
+                        新版本 {latestVersion} 可用
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <a
+                        href={releaseUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="rounded-md bg-green-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-green-700 transition-colors whitespace-nowrap"
+                        title="在GitHub查看更新详情"
+                      >
+                        前往更新
+                      </a>
+                      <button
+                        onClick={handleRemindLater}
+                        className="rounded-md px-3 py-1.5 text-xs font-medium text-green-700 hover:bg-green-100 dark:text-green-300 dark:hover:bg-green-900/40 transition-colors whitespace-nowrap"
+                        title="点击后24小时内不再提醒"
+                      >
+                        稍后提醒
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* 使用情况 */}
               {tokenData.isValid && dashboard && (

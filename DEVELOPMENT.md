@@ -30,12 +30,82 @@ pnpm test
 4. 点击"加载已解压的扩展程序"
 5. 选择 `build/chrome-mv3-dev` 目录
 
+## 环境配置
+
+### 配置文件位置
+
+所有域名和 URL 配置集中在 `lib/config/env.ts` 文件中：
+
+```typescript
+export const ENV = {
+  // 基础域名
+  BASE_DOMAIN: "88code.ai",
+
+  // API 基础 URL
+  API_BASE_URL: "https://www.88code.ai",
+
+  // 网站 URL
+  WEBSITE_URL: "https://www.88code.ai",
+  LOGIN_URL: "https://www.88code.ai/user/login",
+
+  // Content Script 匹配模式
+  CONTENT_SCRIPT_MATCHES: [
+    "https://www.88code.ai/*",
+    "https://88code.ai/*"
+  ] as const,
+
+  // 环境标识
+  isDevelopment: process.env.NODE_ENV === "development",
+  isProduction: process.env.NODE_ENV === "production"
+} as const
+```
+
+### 修改域名配置
+
+如果需要修改域名（例如从 88code.ai 改为其他域名）：
+
+1. **打开配置文件**：`lib/config/env.ts`
+
+2. **修改相关配置**：
+   ```typescript
+   export const ENV = {
+     BASE_DOMAIN: "your-domain.com",  // 修改基础域名
+     API_BASE_URL: "https://your-domain.com",  // 修改 API URL
+     WEBSITE_URL: "https://your-domain.com",  // 修改网站 URL
+     LOGIN_URL: "https://your-domain.com/user/login",  // 修改登录 URL
+     CONTENT_SCRIPT_MATCHES: [
+       "https://your-domain.com/*",
+       "https://your-domain.com/*"
+     ] as const,
+     // ...
+   }
+   ```
+
+3. **重新构建扩展**：
+   ```bash
+   pnpm build
+   ```
+
+**注意**：只需修改 `lib/config/env.ts` 一个文件，所有引用该配置的地方会自动更新。
+
+### 配置说明
+
+| 配置项 | 说明 | 使用位置 |
+|--------|------|----------|
+| `BASE_DOMAIN` | 基础域名 | 用于域名判断和 cookie 配置 |
+| `API_BASE_URL` | API 基础 URL | 所有 API 请求的基础路径 |
+| `WEBSITE_URL` | 网站首页 URL | EmptyState 组件的登录引导 |
+| `LOGIN_URL` | 登录页面 URL | LoginPrompt 组件的登录跳转 |
+| `CONTENT_SCRIPT_MATCHES` | Content Script 匹配模式 | 确定 content script 在哪些页面注入 |
+| `isDevelopment` | 开发环境标识 | 控制调试工具和日志输出 |
+| `isProduction` | 生产环境标识 | 控制生产环境行为 |
+
 ## 测试接口对接
 
 ### 准备工作
 
-1. **访问 88code.org 并登录**
-   - 打开 https://www.88code.org
+1. **访问 88code.ai 并登录**
+   - 打开 https://www.88code.ai
    - 使用您的账号登录
    - 确保登录成功
 
@@ -43,10 +113,10 @@ pnpm test
 
    由于扩展需要从网站的 storage 读取 authToken，目前有两种方式设置：
 
-   #### 方法一：在 88code.org 网站控制台设置
+   #### 方法一：在 88code.ai 网站控制台设置
 
    ```javascript
-   // 在 88code.org 网站的控制台执行
+   // 在 88code.ai 网站的控制台执行
    chrome.storage.local.set({ authToken: 'your-token-here' })
    ```
 
@@ -135,7 +205,7 @@ pnpm test
 - API 服务器拒绝请求
 
 **解决方法**：
-- 重新登录 88code.org
+- 重新登录 88code.ai
 - 重新设置 authToken
 - 检查控制台日志
 
@@ -146,7 +216,7 @@ pnpm test
 ```json
 "manifest": {
   "host_permissions": [
-    "https://www.88code.org/*"
+    "https://www.88code.ai/*"
   ]
 }
 ```

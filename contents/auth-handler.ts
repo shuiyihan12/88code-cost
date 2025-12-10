@@ -1,6 +1,6 @@
 /**
  * Auth Handler Content Script
- * 运行在 88code.org 页面上下文中，用于读取网站的 localStorage
+ * 运行在 88code.ai 页面上下文中，用于读取网站的 localStorage
  * 支持 Chrome、Edge、Firefox
  *
  * Edge 兼容性改进：
@@ -13,7 +13,7 @@
 import type { PlasmoCSConfig } from "plasmo"
 
 export const config: PlasmoCSConfig = {
-  matches: ["https://www.88code.org/*"],
+  matches: ["https://www.88code.ai/*", "https://88code.ai/*"],
   run_at: "document_end",
   all_frames: false
 }
@@ -53,13 +53,13 @@ function handleMessage(
 
     // 读取 localStorage
     if (request.action === "getLocalStorage") {
-      // 查找可能的 token 字段
+      // 查找可能的 token 字段（按优先级排序）
       const possibleTokenKeys = [
-        "authToken",
-        "token",
+        "authToken",        // 最优先
         "accessToken",
         "access_token",
         "auth_token",
+        "token",           // 通用字段，放在后面避免误匹配
         "jwt",
         "jwtToken",
         "authorization",
@@ -67,30 +67,55 @@ function handleMessage(
       ]
 
       let foundToken: string | null = null
+      let foundKey: string | null = null
 
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i)
-        if (!key) continue
-
-        const value = localStorage.getItem(key) || ""
-        const lowerKey = key.toLowerCase()
-
-        if (
-          possibleTokenKeys.some((tokenKey) =>
-            lowerKey.includes(tokenKey.toLowerCase())
-          )
-        ) {
+      // 首先尝试精确匹配（优先级最高）
+      for (const tokenKey of possibleTokenKeys) {
+        const value = localStorage.getItem(tokenKey)
+        if (value) {
           foundToken = value
+          foundKey = tokenKey
+          console.log(`[Auth Handler] ✅ 精确匹配找到 token，key: ${tokenKey}, 长度: ${value.length}, 前缀: ${value.substring(0, 20)}...`)
           break
         }
       }
 
+      // 如果精确匹配失败，再尝试模糊匹配
       if (!foundToken) {
-        logDebug("未在 localStorage 中找到 token")
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i)
+          if (!key) continue
+
+          const value = localStorage.getItem(key) || ""
+          const lowerKey = key.toLowerCase()
+
+          // 排除明显不是认证 token 的字段
+          const excludeKeys = ["refresh_token", "refreshtoken", "session_id", "sessionid"]
+          if (excludeKeys.some(excluded => lowerKey.includes(excluded))) {
+            continue
+          }
+
+          if (
+            possibleTokenKeys.some((tokenKey) =>
+              lowerKey.includes(tokenKey.toLowerCase())
+            )
+          ) {
+            foundToken = value
+            foundKey = key
+            console.log(`[Auth Handler] ⚠️ 模糊匹配找到 token，key: ${key}, 长度: ${value.length}, 前缀: ${value.substring(0, 20)}...`)
+            break
+          }
+        }
+      }
+
+      if (!foundToken) {
+        console.error("[Auth Handler] ❌ 未在 localStorage 中找到 token")
+        console.log("[Auth Handler] 当前 localStorage 所有 keys:",
+          Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)))
       }
 
       // 返回数据
-      sendResponse({ authToken: foundToken })
+      sendResponse({ authToken: foundToken, tokenKey: foundKey })
       return false // 同步响应
     }
 

@@ -13,6 +13,38 @@
 - 套餐使用统计图表
 - 通知提醒功能
 
+## [1.0.3] - 2025-12-10
+
+### 新增
+- ✨ 版本更新检测功能
+  - 自动检测 GitHub 最新版本
+  - 未登录状态下也可查看当前版本
+  - 登录后显示更新提示横幅
+  - 5 分钟智能缓存避免频繁请求
+- ✨ LoginPrompt 页面版本信息展示
+  - 显示当前扩展版本号
+  - GitHub 图标快速跳转
+  - 新版本可用时显示提示
+
+### 优化
+- ⚡ 登录地址简化，访问更直接
+- 🔧 内部配置结构优化，提升扩展稳定性
+- 🎨 更新提示横幅采用极简单行设计
+  - 移除冗余描述文字，节省弹窗空间
+  - "前往更新"按钮直接跳转 GitHub Release
+  - "稍后提醒"按钮替代关闭图标，更友好
+  - 点击后24小时内不再提醒
+
+### 修复
+- 🐛 修复配置文件冲突问题，确保扩展正常运行
+
+### 技术改进
+- 🏗️ 新增 `hooks/useVersionCheck.ts` Hook
+  - GitHub API 集成
+  - LocalStorage 缓存策略
+  - 语义化版本比较
+  - 错误处理和日志记录
+
 ## [1.0.2] - 2025-01-12
 
 ### 新增
@@ -146,7 +178,8 @@
 
 ---
 
-[Unreleased]: https://github.com/yourusername/88code-cost/compare/v1.0.2...HEAD
+[Unreleased]: https://github.com/yourusername/88code-cost/compare/v1.0.3...HEAD
+[1.0.3]: https://github.com/yourusername/88code-cost/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/yourusername/88code-cost/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/yourusername/88code-cost/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/yourusername/88code-cost/releases/tag/v1.0.0

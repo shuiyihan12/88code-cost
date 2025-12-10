@@ -32,6 +32,28 @@ export function SubscriptionCard({
   paygoUsageLoading,
   paygoUsageError
 }: SubscriptionCardProps) {
+  // 计算套餐到期倒计时的辅助函数（必须在 useState 之前定义以避免 TDZ 错误）
+  const getCountdown = (endDate: string) => {
+    const now = new Date()
+    const end = new Date(endDate)
+    const diff = end.getTime() - now.getTime()
+
+    if (diff <= 0) return "已过期"
+
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24))
+    const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60))
+    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60))
+    const seconds = Math.floor((diff % (1000 * 60)) / 1000)
+
+    // 如果剩余时间 >= 1天，显示天数
+    if (days > 0) {
+      return `剩余 ${days}天`
+    }
+
+    // 如果剩余时间 < 1天，显示倒计时（时:分:秒）
+    return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
+  }
+
   const { subscriptionPlan } = subscription
   const creditLimit = subscriptionPlan.creditLimit
   const currentCredits = subscription.currentCredits
@@ -54,6 +76,11 @@ export function SubscriptionCard({
     getResetCountdown(subscription.lastCreditReset)
   )
 
+  // 套餐最后期限倒计时状态
+  const [expiryCountdown, setExpiryCountdown] = useState(
+    getCountdown(subscription.endDate)
+  )
+
   // 检查是否满足定时重置条件
   const scheduledResetCheck = canReset(subscription, scheduledCountdown.requiredResetTimes)
 
@@ -61,10 +88,11 @@ export function SubscriptionCard({
   useEffect(() => {
     const timer = setInterval(() => {
       setResetCountdown(getResetCountdown(subscription.lastCreditReset))
+      setExpiryCountdown(getCountdown(subscription.endDate))
     }, 1000)
 
     return () => clearInterval(timer)
-  }, [subscription.lastCreditReset])
+  }, [subscription.lastCreditReset, subscription.endDate])
 
   // 同步自动重置状态
   useEffect(() => {
@@ -152,22 +180,6 @@ export function SubscriptionCard({
     } finally {
       setIsResetting(false)
     }
-  }
-
-  const getCountdown = (endDate: string) => {
-    const now = new Date()
-    const end = new Date(endDate)
-    const diff = end.getTime() - now.getTime()
-
-    if (diff <= 0) return "已过期"
-
-    const days = Math.floor(diff / (1000 * 60 * 60 * 24))
-    const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60))
-
-    if (days > 0) {
-      return `剩余 ${days}天`
-    }
-    return `剩余 ${hours}小时`
   }
 
   const getStatusVariant = (status: string): "success" | "destructive" | "secondary" | "info" => {
@@ -286,8 +298,8 @@ export function SubscriptionCard({
               </span>
             </div>
           </div>
-          <div className="text-xs text-muted-foreground">
-            {getCountdown(subscription.endDate)}
+          <div className="text-xs text-muted-foreground tabular-nums">
+            {expiryCountdown}
           </div>
         </div>
       </CardHeader>
@@ -412,10 +424,11 @@ export function SubscriptionCard({
           </>
         )}
 
-        {/* 定时重置倒计时提醒 - 仅在3分钟内显示 */}
+        {/* 定时重置倒计时提醒 - 仅在3分钟内显示且额度未满时 */}
         {/* 注意：倒计时是全局的（在 popup.tsx 中通过 useScheduledResetCountdown 统一管理） */}
         {/* PAYGO 套餐不参与定时重置，已在 hasEligibleSubscriptions 中被过滤 */}
-        {!isPaygo && scheduledCountdown.isImminent && (
+        {/* 额度已满时不显示倒计时，因为无需重置 */}
+        {!isPaygo && scheduledCountdown.isImminent && currentCredits < creditLimit && (
           <div className="relative overflow-hidden rounded-lg bg-gradient-to-r from-indigo-500 to-purple-600 dark:from-indigo-600 dark:to-purple-700 px-3 py-2">
             {/* 光效背景 */}
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,rgba(139,92,246,0.3),rgba(255,255,255,0))]" />

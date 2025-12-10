@@ -22,11 +22,11 @@ interface GetLocalStorageResponse {
 }
 
 /**
- * 检查是否有打开的 88code.org 标签页
+ * 检查是否有打开的 88code.ai 标签页
  */
 export async function hasOpenWebsiteTabs(): Promise<boolean> {
   try {
-    const tabs = await browserAPI.tabs.query({ url: "https://www.88code.org/*" })
+    const tabs = await browserAPI.tabs.query({ url: "https://www.88code.ai/*" })
     return tabs.length > 0
   } catch (error) {
     storageLogger.error("检查标签页失败:", error)
@@ -35,18 +35,18 @@ export async function hasOpenWebsiteTabs(): Promise<boolean> {
 }
 
 /**
- * 从 88code.org 网站的 localStorage 中读取 authToken
+ * 从 88code.ai 网站的 localStorage 中读取 authToken
  * 需要通过 content script 来访问网站的 localStorage
  *
  * 策略优化（支持降级）：
- * 1. 先检查是否有打开的 88code.org 标签页
+ * 1. 先检查是否有打开的 88code.ai 标签页
  * 2. 有标签页：从网站 localStorage 读取 token（确保获取最新）
  * 3. 没有标签页：快速返回 null，让调用方使用缓存 token
  * 4. 读取成功后同步到扩展 storage（供 background 等使用）
  */
 export async function getAuthToken(): Promise<string | null> {
   try {
-    // 先检查是否有打开的 88code.org 标签页
+    // 先检查是否有打开的 88code.ai 标签页
     const hasOpenTabs = await hasOpenWebsiteTabs()
 
     if (!hasOpenTabs) {
@@ -73,15 +73,15 @@ export async function getAuthToken(): Promise<string | null> {
 }
 
 /**
- * 从 88code.org 网站的 localStorage 中读取 token
+ * 从 88code.ai 网站的 localStorage 中读取 token
  */
 async function getTokenFromWebsite(): Promise<string | null> {
   try {
-    storageLogger.debug("开始查询 88code.org 标签页")
+    storageLogger.debug("开始查询 88code.ai 标签页")
 
-    // 优先查询当前活跃的 88code.org 标签页
+    // 优先查询当前活跃的 88code.ai 标签页
     const activeTabs = await browserAPI.tabs.query({
-      url: "https://www.88code.org/*",
+      url: "https://www.88code.ai/*",
       active: true,
       currentWindow: true
     })
@@ -90,12 +90,12 @@ async function getTokenFromWebsite(): Promise<string | null> {
 
     // 如果没有活跃标签页，查询所有标签页
     const tabs = activeTabs.length > 0 ? activeTabs :
-      await browserAPI.tabs.query({ url: "https://www.88code.org/*" })
+      await browserAPI.tabs.query({ url: "https://www.88code.ai/*" })
 
     storageLogger.debug(`总共找到 ${tabs.length} 个匹配标签页`)
 
     if (tabs.length === 0) {
-      storageLogger.warn("未找到 88code.org 标签页")
+      storageLogger.warn("未找到 88code.ai 标签页")
       return null
     }
 

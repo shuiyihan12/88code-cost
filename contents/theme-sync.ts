@@ -1,6 +1,6 @@
 /**
  * Theme Sync Content Script
- * 从 88code.org 网站同步 theme 设置到扩展
+ * 从 88code.ai 网站同步 theme 设置到扩展
  */
 
 import type { PlasmoCSConfig } from "plasmo"
@@ -8,7 +8,7 @@ import type { PlasmoCSConfig } from "plasmo"
 import { browserAPI } from "~lib/browser-api"
 
 export const config: PlasmoCSConfig = {
-  matches: ["https://www.88code.org/*", "https://88code.org/*"],
+  matches: ["https://www.88code.ai/*", "https://88code.ai/*"],
   run_at: "document_start"
 }
 

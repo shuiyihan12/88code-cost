@@ -127,6 +127,14 @@ export const browserAPI = {
         chrome.tabs.query(queryInfo, resolve)
       })
     },
+    create: (createProperties: chrome.tabs.CreateProperties) => {
+      if (typeof Browser !== "undefined" && Browser.tabs) {
+        return Browser.tabs.create(createProperties)
+      }
+      return new Promise<chrome.tabs.Tab>((resolve) => {
+        chrome.tabs.create(createProperties, resolve)
+      })
+    },
     sendMessage: (tabId: number, message: any) => {
       if (typeof Browser !== "undefined" && Browser.tabs) {
         return Browser.tabs.sendMessage(tabId, message)

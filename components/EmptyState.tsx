@@ -6,10 +6,11 @@
 import React from "react"
 import { Card, CardContent } from "~/components/ui/card"
 import { Button } from "~/components/ui/button"
+import { WEBSITE_URL } from "~/lib/api/config"
 
 export function EmptyState() {
   const handleLogin = () => {
-    window.open("https://www.88code.org", "_blank")
+    window.open(WEBSITE_URL, "_blank")
   }
 
   return (
@@ -96,7 +97,7 @@ export function EmptyState() {
                   1
                 </div>
                 <p className="text-xs text-foreground">
-                  点击下方按钮访问 88code.org
+                  点击下方按钮访问 88code.ai
                 </p>
               </div>
               <div className="flex items-center space-x-2">
@@ -135,7 +136,7 @@ export function EmptyState() {
                   d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"
                 />
               </svg>
-              前往 88code.org 登录
+              前往 88code.ai 登录
             </Button>
           </div>
 
@@ -144,7 +145,7 @@ export function EmptyState() {
               登录后，扩展将自动同步您的账户数据
             </p>
             <p className="text-xs text-amber-600 dark:text-amber-400">
-              💡 如已登录，请刷新 88code.org 页面后重试
+              💡 如已登录，请刷新 88code.ai 页面后重试
             </p>
           </div>
         </CardContent>

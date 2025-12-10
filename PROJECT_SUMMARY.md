@@ -2,7 +2,7 @@
 
 ## 项目概览
 
-本项目是一个轻巧的浏览器扩展，用于监控 88code.org 网站的计费系统。项目基于 Plasmo 框架，使用 React + TypeScript + Tailwind CSS 构建，界面风格参考了 PackyCode Cost Monitor 项目。
+本项目是一个轻巧的浏览器扩展，用于监控 88code.ai 网站的计费系统。项目基于 Plasmo 框架，使用 React + TypeScript + Tailwind CSS 构建，界面风格参考了 PackyCode Cost Monitor 项目。
 
 ## 核心功能
 
@@ -114,7 +114,7 @@ headers["Authorization"] = `Bearer ${authToken}`
 - 提供手动刷新和自动刷新（30秒）功能
 
 #### 2. Content Script（网站数据访问）
-- **注入位置**: `https://www.88code.org/*`
+- **注入位置**: `https://www.88code.ai/*`
 - **执行时机**: 页面加载完成后（`document_end`）
 - **核心职责**:
   - 访问网站的 `localStorage` 读取 authToken 和主题设置
@@ -152,7 +152,7 @@ chrome.storage 中有缓存？
               ↓
           Background Worker 接收请求
               ↓
-          使用 tabs.sendMessage 向 88code.org 标签页发送请求
+          使用 tabs.sendMessage 向 88code.ai 标签页发送请求
               ↓
           Content Script (auth-handler.ts) 接收消息
               ↓
@@ -168,7 +168,7 @@ chrome.storage 中有缓存？
               ↓
           返回 token 给 Popup
               ↓
-          [如果所有步骤都失败] → 提示用户登录 88code.org
+          [如果所有步骤都失败] → 提示用户登录 88code.ai
 ```
 
 **Token 搜索策略** (`contents/auth-handler.ts`):
@@ -196,7 +196,7 @@ API 函数从 chrome.storage 读取缓存的 authToken
     ↓
 构造 HTTP 请求（添加 Bearer Token 认证头）
     ↓
-发送请求到 88code.org API
+发送请求到 88code.ai API
     ↓
 接收 API 响应数据
     ↓
@@ -216,7 +216,7 @@ UI 展示最新数据
 #### 主题同步流程
 
 ```
-88code.org 网站主题变化
+88code.ai 网站主题变化
     ↓
 Content Script (theme-sync.ts) 的 MutationObserver 检测到变化
     ↓
@@ -242,7 +242,7 @@ Background Worker 注册两个 chrome.alarms:
     ↓
 Alarm 触发 Background Worker
     ↓
-调用 88code.org API 重置套餐额度
+调用 88code.ai API 重置套餐额度
     ↓
 清除相关缓存（dashboard_cache, subscriptions_cache）
     ↓
@@ -278,7 +278,7 @@ Alarm 触发 Background Worker
                               │ Content Script 可以访问
                               ▼
                     ┌─────────────────────┐
-                    │  88code.org 网站    │
+                    │  88code.ai 网站     │
                     │  - localStorage     │
                     │  - DOM 元素         │
                     │  - 网站主题         │
@@ -306,7 +306,7 @@ Alarm 触发 Background Worker
    - 加载 `build/chrome-mv3-dev` 目录
 
 4. **设置 authToken**
-   - 方法 1: 在 88code.org 控制台设置
+   - 方法 1: 在 88code.ai 控制台设置
    - 方法 2: 临时硬编码到 `lib/storage/index.ts`
 
 5. **测试功能**
@@ -335,7 +335,7 @@ Alarm 触发 Background Worker
    - 优化加载状态提示
 
 4. **✅ 主题同步**
-   - 自动从 88code.org 网站同步主题
+   - 自动从 88code.ai 网站同步主题
    - 实时监听网站主题变化（MutationObserver）
    - 深色/浅色模式自动切换
 

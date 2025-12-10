@@ -34,7 +34,8 @@ function isBackgroundContext(): boolean {
   }
 
   // 检测是否在 service worker 中
-  if (typeof ServiceWorkerGlobalScope !== 'undefined' && self instanceof ServiceWorkerGlobalScope) {
+  // 使用 self.constructor.name 避免直接引用 ServiceWorkerGlobalScope
+  if (typeof self !== 'undefined' && self.constructor && self.constructor.name === 'ServiceWorkerGlobalScope') {
     return true
   }
 
@@ -121,7 +122,7 @@ export async function getSessionToken(): Promise<string | null> {
               console.log("[API] ✅ 使用缓存 token")
             } else {
               console.error("[API] ❌ 缓存中也没有 token")
-              console.error("[API] [TIP] 请先访问并登录 88code.org")
+              console.error("[API] [TIP] 请先访问并登录 88code.ai")
             }
             return cachedToken
           })
@@ -283,7 +284,9 @@ export async function toggleAutoReset(
   subscriptionId: number,
   autoResetWhenZero: boolean
 ): Promise<ApiResponse<any>> {
-  const url = `${getApiUrl(API_ENDPOINTS.AUTO_RESET)}/${subscriptionId}?autoResetWhenZero=${autoResetWhenZero}`
+  // 使用函数形式的端点
+  const endpoint = API_ENDPOINTS.AUTO_RESET(subscriptionId)
+  const url = `${getApiUrl(endpoint)}?autoResetWhenZero=${autoResetWhenZero}`
   return await request<any>(url, { method: "POST" })
 }
 
@@ -294,6 +297,8 @@ export async function toggleAutoReset(
 export async function resetCredits(
   subscriptionId: number
 ): Promise<ApiResponse<any>> {
-  const url = `${getApiUrl(API_ENDPOINTS.RESET_CREDITS)}/${subscriptionId}`
+  // 使用函数形式的端点
+  const endpoint = API_ENDPOINTS.RESET_CREDITS(subscriptionId)
+  const url = getApiUrl(endpoint)
   return await request<any>(url, { method: "POST" })
 }

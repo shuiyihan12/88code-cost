@@ -35,7 +35,7 @@ function warn(message: string, ...args: any[]): void {
   console.warn(`[${getTimestamp()}] [Dashboard] ${message}`, ...args)
 }
 
-function error(message: string, ...args: any[]): void {
+function logError(message: string, ...args: any[]): void {
   console.error(`[${getTimestamp()}] [Dashboard] ${message}`, ...args)
 }
 
@@ -76,7 +76,7 @@ export function useDashboard(shouldFetch: boolean) {
         setLoading(false)
       }
     } catch (err) {
-      error("加载数据失败:", err)
+      logError("加载数据失败:", err)
       setError(err instanceof Error ? err.message : "未知错误")
       setLoading(false)
     }
@@ -105,7 +105,7 @@ export function useDashboard(shouldFetch: boolean) {
       }
     } catch (err) {
       const duration = Date.now() - refreshStartTime
-      error(`❌ 刷新异常，耗时 ${duration}ms:`, err)
+      logError(`❌ 刷新异常，耗时 ${duration}ms:`, err)
       setError(err instanceof Error ? err.message : "未知错误")
     } finally {
       setLoading(false)

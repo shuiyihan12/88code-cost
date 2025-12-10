@@ -27,6 +27,7 @@ import {
   getAuthTokenFromStorage
 } from "~/lib/storage"
 import { backgroundLogger } from "~/lib/utils/logger"
+import { API_BASE_URL } from "~/lib/api/config"
 import type {
   AppSettings,
   DashboardData,
@@ -266,7 +267,7 @@ async function getAuthToken(): Promise<string | null> {
  */
 async function getSubscriptions(token: string): Promise<Subscription[]> {
   try {
-    const response = await fetch("https://www.88code.org/admin-api/cc-admin/system/subscription/my", {
+    const response = await fetch(`${API_BASE_URL}/admin-api/cc-admin/system/subscription/my`, {
       headers: {
         "Authorization": `Bearer ${token}`,
         "Content-Type": "application/json"
@@ -323,6 +324,15 @@ async function performReset(
 
     if (result.success) {
       backgroundLogger.info(`✓ 订阅 ${subscription.subscriptionPlanName} 重置成功`)
+
+      // 立即刷新数据缓存
+      backgroundLogger.info("重置成功，立即刷新数据缓存...")
+      try {
+        await executeAllTasks()
+        backgroundLogger.info("✓ 数据刷新完成")
+      } catch (err) {
+        backgroundLogger.error("数据刷新失败:", err)
+      }
     } else {
       backgroundLogger.error(
         `✗ 订阅 ${subscription.subscriptionPlanName} 重置失败:`,

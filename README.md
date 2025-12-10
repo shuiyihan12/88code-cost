@@ -162,7 +162,7 @@
 ### 首次使用
 
 #### 步骤 1：登录 88Code
-1. 访问 [88code.org](https://www.88code.org)
+1. 访问 [88code.ai](https://www.88code.ai)
 2. 使用您的账号登录
 3. 确保登录状态有效（不要退出登录）
 
@@ -221,7 +221,7 @@
 支持三种主题模式：
 1. **浅色模式**：白色背景，适合白天使用
 2. **深色模式**：黑色背景，适合夜间使用
-3. **跟随88code**：自动跟随 88code.org 网站的主题
+3. **跟随88code**：自动跟随 88code.ai 网站的主题
 
 **切换方法：**
 - 点击右上角的主题按钮
@@ -276,7 +276,7 @@
 <summary><strong>Q: 为什么显示"未登录"？</strong></summary>
 
 **A:** 请确保：
-1. 已在 [88code.org](https://www.88code.org) 登录
+1. 已在 [88code.ai](https://www.88code.ai) 登录
 2. 刷新扩展或重新打开
 3. 如果问题持续，请尝试退出重新登录 88Code 网站
 </details>
@@ -284,7 +284,7 @@
 <details>
 <summary><strong>Q: 扩展如何获取我的登录信息？</strong></summary>
 
-**A:** 扩展会自动从 88code.org 网站读取您的认证信息（Token），所有数据均存储在本地，不会上传到任何第三方服务器。
+**A:** 扩展会自动从 88code.ai 网站读取您的认证信息（Token），所有数据均存储在本地，不会上传到任何第三方服务器。
 </details>
 
 ### 数据相关
@@ -414,6 +414,50 @@ pnpm dev:firefox
 - 修改代码后，Plasmo 会自动重新构建
 - Chrome/Edge 会自动重载扩展
 - Firefox 需要手动刷新（点击"重新加载"按钮）
+
+### 环境配置
+
+#### 集中式配置
+
+本扩展采用集中式配置架构，所有域名和 URL 配置都统一管理在 `lib/config/env.ts` 文件中。
+
+**默认配置：**
+- 扩展默认配置为 `88code.ai` 域名
+- 如需自定义域名（如私有部署），仅需修改一个配置文件
+
+**配置文件位置：**
+```
+lib/config/env.ts
+```
+
+**修改域名步骤：**
+
+1. 打开 `lib/config/env.ts` 文件
+2. 修改相关配置项：
+   ```typescript
+   export const ENV = {
+     BASE_DOMAIN: "your-domain.com",
+     API_BASE_URL: "https://your-domain.com",
+     WEBSITE_URL: "https://your-domain.com",
+     LOGIN_URL: "https://your-domain.com/user/login",
+     CONTENT_SCRIPT_MATCHES: [
+       "https://your-domain.com/*",
+       "https://your-domain.com/*"
+     ] as const,
+     // ...
+   }
+   ```
+3. 重新构建扩展：
+   ```bash
+   pnpm build
+   ```
+
+**优势：**
+- ✅ 单文件修改 - 域名变更只需修改一处
+- ✅ 类型安全 - TypeScript 严格类型推断
+- ✅ 零遗漏 - 所有引用自动更新
+
+更多技术细节请参考 [DEVELOPMENT.md](DEVELOPMENT.md) 和 [CLAUDE.md](CLAUDE.md)。
 
 ### 构建生产版本
 
@@ -654,7 +698,7 @@ git push origin feature/your-feature-name
 
 ## 相关链接
 
-- [88Code 官网](https://www.88code.org)
+- [88Code 官网](https://www.88code.ai)
 - [问题反馈](../../issues)
 - [更新日志](CHANGELOG.md)
 - [发布记录](../../releases)
@@ -670,7 +714,7 @@ git push origin feature/your-feature-name
 <div align="center">
   <p><strong>由 88Code 团队打造</strong></p>
   <p>
-    <a href="https://www.88code.org">官网</a> ·
+    <a href="https://www.88code.ai">官网</a> ·
     <a href="../../issues">反馈问题</a> ·
     <a href="../../releases">下载更新</a>
   </p>
