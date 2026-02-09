@@ -263,7 +263,10 @@ export async function setCacheData<T>(
     }
     await storage.set(key, cacheData)
   } catch (error) {
-    storageLogger.error(`保存缓存 ${key} 失败:`, error)
+    // 静默失败，不影响主流程
+    if (process.env.NODE_ENV === "development") {
+      storageLogger.error(`保存缓存 ${key} 失败:`, error)
+    }
   }
 }
 

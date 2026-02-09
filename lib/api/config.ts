@@ -31,9 +31,6 @@ export const API_ENDPOINTS = {
   // ===== 订阅管理 =====
   /** 获取我的订阅列表 */
   SUBSCRIPTIONS: "/admin-api/cc-admin/system/subscription/my",
-  /** 切换自动重置（需要 subscriptionId） */
-  AUTO_RESET: (subscriptionId: number) =>
-    `/admin-api/cc-admin/system/subscription/my/auto-reset/${subscriptionId}`,
   /** 手动重置额度（需要 subscriptionId） */
   RESET_CREDITS: (subscriptionId: number) =>
     `/admin-api/cc-admin/system/subscription/my/reset-credits/${subscriptionId}`,
@@ -42,7 +39,13 @@ export const API_ENDPOINTS = {
   /** 获取仪表盘数据 */
   DASHBOARD: "/admin-api/cc-admin/user/dashboard",
   /** 获取使用趋势 */
-  USAGE_TREND: "/admin-api/cc-admin/user/usage-trend"
+  USAGE_TREND: "/admin-api/cc-admin/user/usage-trend",
+
+  // ===== 服务状态 =====
+  /** 获取服务状态 */
+  SERVICE_STATUS: "/status-api/api/v1/status",
+  /** 获取分组倍率配置 */
+  GROUP_RATIO_CONFIG: "/admin-api/support/config/queryByKey?configKey=group_ratio_config"
 } as const
 
 // ===== 工具函数 =====

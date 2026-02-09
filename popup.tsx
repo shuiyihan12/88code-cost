@@ -5,7 +5,9 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 
 import { RefreshButton } from "./components/RefreshButton"
 import { SettingsButton } from "./components/SettingsButton"
+import { ServiceStatusButton } from "./components/ServiceStatusButton"
 import { SettingsPanel } from "./components/SettingsPanel"
+import { ServiceStatusView } from "./components/ServiceStatusView"
 import { ThemeSwitcher } from "./components/ThemeSwitcher"
 import LoginPrompt from "./components/LoginPrompt"
 import {
@@ -19,6 +21,7 @@ import { useDashboard } from "./hooks/useDashboard"
 import { useSubscriptions } from "./hooks/useSubscriptions"
 import { useSettings } from "./hooks/useSettings"
 import { usePaygoUsageStats } from "./hooks/usePaygoUsageStats"
+import { useServiceStatus } from "./hooks/useServiceStatus"
 import packageJson from "./package.json"
 import { useResetWindowTracker } from "./hooks/useResetWindowTracker"
 import { useVersionCheck } from "./hooks/useVersionCheck"
@@ -86,6 +89,14 @@ function IndexPopup() {
     refresh: refreshPaygoUsage
   } = usePaygoUsageStats(tokenData.isValid && hasPaygo)
 
+  const {
+    serviceStatus,
+    groupRatioConfig,
+    loading: serviceStatusLoading,
+    error: serviceStatusError,
+    refresh: refreshServiceStatus
+  } = useServiceStatus()
+
   const loading = authLoading || dashboardLoading || subscriptionsLoading || isRefreshing
 
   // 刷新所有数据 - 使用 useCallback 避免不必要的依赖更新
@@ -117,9 +128,33 @@ function IndexPopup() {
     setCurrentView(ViewType.MAIN)
   }
 
+  // 打开服务状态监控
+  const handleOpenServiceStatus = () => {
+    setCurrentView(ViewType.SERVICE_STATUS)
+  }
+
+  // 关闭服务状态监控
+  const handleCloseServiceStatus = () => {
+    setCurrentView(ViewType.MAIN)
+  }
+
   // 切换主题
   const handleThemeChange = (theme: ThemeType) => {
+    console.log("[Popup] 用户点击主题切换按钮")
+    console.log("[Popup] 当前主题:", settings.theme)
+    console.log("[Popup] 目标主题:", theme)
     saveSettings({ theme })
+      .then((success) => {
+        console.log("[Popup] 主题保存结果:", success)
+        if (success) {
+          console.log("[Popup] 主题切换成功，新主题:", theme)
+        } else {
+          console.error("[Popup] 主题切换失败")
+        }
+      })
+      .catch((error) => {
+        console.error("[Popup] 主题切换异常:", error)
+      })
   }
 
   // 处理"稍后提醒"按钮点击 - 24小时抑制
@@ -231,50 +266,46 @@ function IndexPopup() {
     cooldownEndTimes: resetTimes
   })
 
-  // 主题切换
+  // 首次加载时同步官网主题
+  useEffect(() => {
+    const syncWebsiteTheme = async () => {
+      try {
+        const result = await browserAPI.storage.local.get("88code_theme")
+        const websiteTheme = result["88code_theme"]
+        console.log("[Popup] 首次加载，读取到官网主题:", websiteTheme)
+
+        if (websiteTheme === "dark" && settings.theme !== ThemeType.DARK) {
+          console.log("[Popup] 同步官网深色主题")
+          await saveSettings({ theme: ThemeType.DARK })
+        } else if (websiteTheme === "light" && settings.theme !== ThemeType.LIGHT) {
+          console.log("[Popup] 同步官网浅色主题")
+          await saveSettings({ theme: ThemeType.LIGHT })
+        }
+      } catch (error) {
+        console.error("[Popup] 读取官网主题失败:", error)
+      }
+    }
+
+    // 只在首次加载时同步（settings.loading 变为 false 时）
+    if (!settingsLoading) {
+      syncWebsiteTheme()
+    }
+  }, [settingsLoading])
+
+  // 应用主题到 DOM
   useEffect(() => {
     const root = document.documentElement
+    console.log("[Popup] 应用主题到 DOM，theme:", settings.theme)
 
-    if (settings.theme === ThemeType.AUTO) {
-      // 跟随 88code 网站主题
-      const sync88CodeTheme = async () => {
-        try {
-          const result = await browserAPI.storage.local.get("88code_theme")
-          const theme = result["88code_theme"]
-          if (theme === "dark" || theme === "light") {
-            root.classList.toggle("dark", theme === "dark")
-          } else {
-            // 如果没有读取到，默认使用浅色
-            root.classList.toggle("dark", false)
-          }
-        } catch (error) {
-          console.error("[Popup] 读取 88code 主题失败:", error)
-          root.classList.toggle("dark", false)
-        }
-      }
-
-      sync88CodeTheme()
-
-      // 监听 storage 变化
-      const handleStorageChange = (changes: { [key: string]: chrome.storage.StorageChange }) => {
-        if (changes["88code_theme"]) {
-          const newTheme = changes["88code_theme"].newValue
-          if (newTheme === "dark" || newTheme === "light") {
-            root.classList.toggle("dark", newTheme === "dark")
-          }
-        }
-      }
-
-      browserAPI.storage.onChanged.addListener(handleStorageChange)
-
-      return () => {
-        browserAPI.storage.onChanged.removeListener(handleStorageChange)
-      }
+    if (settings.theme === ThemeType.DARK) {
+      root.classList.add("dark")
+      console.log("[Popup] DOM 应用深色主题")
     } else {
-      // 手动设置
-      root.classList.toggle("dark", settings.theme === ThemeType.DARK)
+      root.classList.remove("dark")
+      console.log("[Popup] DOM 应用浅色主题")
     }
   }, [settings.theme])
+
 
   return (
     <div className="min-w-[460px] w-[460px] h-[600px] bg-white dark:bg-gray-900">
@@ -284,6 +315,15 @@ function IndexPopup() {
           onSave={saveSettings}
           onReset={resetSettings}
           onClose={handleCloseSettings}
+        />
+      ) : currentView === ViewType.SERVICE_STATUS ? (
+        <ServiceStatusView
+          serviceStatus={serviceStatus}
+          groupRatioConfig={groupRatioConfig}
+          loading={serviceStatusLoading}
+          error={serviceStatusError}
+          onBack={handleCloseServiceStatus}
+          onRefresh={refreshServiceStatus}
         />
       ) : (
         <div className="flex flex-col h-full overflow-y-auto">
@@ -305,6 +345,7 @@ function IndexPopup() {
                   </h1>
                   <div className="flex items-center space-x-2">
                     <ThemeSwitcher currentTheme={settings.theme} onThemeChange={handleThemeChange} />
+                    <ServiceStatusButton onClick={handleOpenServiceStatus} />
                     <SettingsButton onClick={handleOpenSettings} />
                     {tokenData.isValid && (
                       <RefreshButton loading={loading} onRefresh={handleRefresh} />

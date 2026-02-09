@@ -6,7 +6,7 @@
 import React, { useState, useEffect, useRef } from "react"
 
 import type { Subscription } from "~/types"
-import { resetCredits, toggleAutoReset } from "~/lib/api/client"
+import { resetCredits } from "~/lib/api/client"
 import { getResetCountdown } from "~/lib/utils/format"
 import { useScheduledResetCountdown } from "~/hooks/useScheduledResetCountdown"
 import { canReset } from "~/lib/services/scheduledReset"
@@ -62,8 +62,6 @@ export function SubscriptionCard({
     creditLimit > 0 ? ((currentCredits / creditLimit) * 100).toFixed(1) : 0
 
   // 状态管理
-  const [autoResetEnabled, setAutoResetEnabled] = useState(subscription.autoResetWhenZero || false)
-  const [isTogglingAutoReset, setIsTogglingAutoReset] = useState(false)
   const [isResetting, setIsResetting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
@@ -94,11 +92,6 @@ export function SubscriptionCard({
     return () => clearInterval(timer)
   }, [subscription.lastCreditReset, subscription.endDate])
 
-  // 同步自动重置状态
-  useEffect(() => {
-    setAutoResetEnabled(subscription.autoResetWhenZero || false)
-  }, [subscription.autoResetWhenZero])
-
   // 自动清除成功消息（3秒后）
   useEffect(() => {
     if (successMessage) {
@@ -109,36 +102,6 @@ export function SubscriptionCard({
       return () => clearTimeout(timer)
     }
   }, [successMessage])
-
-  // 切换自动重置
-  const handleToggleAutoReset = async () => {
-    setIsTogglingAutoReset(true)
-    setError(null)
-    setSuccessMessage(null)
-    try {
-      const newValue = !autoResetEnabled
-      const result = await toggleAutoReset(subscription.id, newValue)
-      if (result.success) {
-        setAutoResetEnabled(newValue)
-        const message = `自动重置已${newValue ? "启用" : "禁用"}`
-        setSuccessMessage(message)
-        console.log(`[SubscriptionCard] ${message}`)
-        // 刷新数据
-        if (onRefresh) {
-          setTimeout(() => onRefresh(), 500)
-        }
-      } else {
-        setError(result.message || "操作失败")
-        console.error(`[SubscriptionCard] 切换自动重置失败:`, result.message)
-      }
-    } catch (err) {
-      const errorMsg = err instanceof Error ? err.message : "未知错误"
-      setError(errorMsg)
-      console.error(`[SubscriptionCard] 切换自动重置异常:`, err)
-    } finally {
-      setIsTogglingAutoReset(false)
-    }
-  }
 
   // 手动重置额度
   const handleManualReset = async () => {
@@ -284,8 +247,8 @@ export function SubscriptionCard({
     <Card className="group transition-all duration-300 hover:shadow-md">
       <CardHeader className="p-4 pb-3">
         {/* 精简的头部 */}
-        <div className="flex items-start justify-between">
-          <div>
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex-1">
             <h3 className="text-base font-semibold">
               {subscription.subscriptionPlanName}
             </h3>
@@ -298,8 +261,43 @@ export function SubscriptionCard({
               </span>
             </div>
           </div>
-          <div className="text-xs text-muted-foreground tabular-nums">
-            {expiryCountdown}
+          <div className="flex flex-col items-end gap-2">
+            <div className="text-xs text-muted-foreground tabular-nums">
+              {expiryCountdown}
+            </div>
+            {/* 重置额度按钮 - 仅非 PAYGO 套餐显示 */}
+            {!isPaygo && (
+              <Button
+                onClick={handleManualReset}
+                disabled={isResetting || !resetCountdown.canReset || currentCredits === creditLimit || subscription.resetTimes === 0}
+                size="sm"
+                variant={resetCountdown.canReset && currentCredits !== creditLimit && subscription.resetTimes > 0 ? "default" : "outline"}
+                className={`text-xs h-7 px-3 whitespace-nowrap transition-all ${
+                  resetCountdown.canReset && currentCredits !== creditLimit && subscription.resetTimes > 0
+                    ? "bg-blue-600 hover:bg-blue-700 text-white dark:bg-blue-500 dark:hover:bg-blue-600"
+                    : "text-gray-600 dark:text-gray-400"
+                }`}>
+                {isResetting ? (
+                  <span className="flex items-center gap-1.5">
+                    <svg className="animate-spin h-3 w-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    重置中
+                  </span>
+                ) : (
+                  <span>
+                    {subscription.resetTimes === 0
+                      ? "无重置次数"
+                      : currentCredits === creditLimit
+                        ? "额度已满"
+                        : resetCountdown.canReset
+                          ? "重置额度"
+                          : resetCountdown.remainingTime}
+                  </span>
+                )}
+              </Button>
+            )}
           </div>
         </div>
       </CardHeader>
@@ -448,9 +446,9 @@ export function SubscriptionCard({
           </div>
         )}
 
-        {/* 操作按钮区域 - 紧凑单行布局（PAYGO 套餐不显示） */}
-        {!isPaygo && (
-          <div className="space-y-2 border-t pt-2">
+        {/* 错误和成功提示 */}
+        {(error || successMessage) && (
+          <div className="space-y-2">
             {/* 错误提示 */}
             {error && (
               <div className="rounded-md bg-destructive/10 p-1.5">
@@ -464,44 +462,6 @@ export function SubscriptionCard({
                 <p className="text-xs text-green-600 dark:text-green-400">{successMessage}</p>
               </div>
             )}
-
-            {/* 自动重置和手动重置 - 单行 */}
-            <div className="flex items-center gap-2">
-              {/* 自动重置开关 */}
-              <div className="flex flex-1 items-center justify-between rounded-md bg-muted/50 px-2 py-1.5">
-                <span className="text-xs font-medium">
-                  自动重置
-                </span>
-                <Switch
-                  checked={autoResetEnabled}
-                  onCheckedChange={handleToggleAutoReset}
-                  disabled={isTogglingAutoReset}
-                  aria-label="切换自动重置"
-                />
-              </div>
-
-              {/* 手动重置按钮 - 紧凑版 */}
-              <Button
-                onClick={handleManualReset}
-                disabled={isResetting || !resetCountdown.canReset || currentCredits === creditLimit || subscription.resetTimes === 0}
-                size="sm"
-                variant={resetCountdown.canReset && currentCredits !== creditLimit && subscription.resetTimes > 0 ? "default" : "secondary"}
-                className="flex-1 text-xs">
-                {isResetting ? (
-                  <span>重置中...</span>
-                ) : (
-                  <span>
-                    {subscription.resetTimes === 0
-                      ? "无重置次数"
-                      : currentCredits === creditLimit
-                        ? "额度已满"
-                        : resetCountdown.canReset
-                          ? "手动重置"
-                          : `${resetCountdown.remainingTime}`}
-                  </span>
-                )}
-              </Button>
-            </div>
           </div>
         )}
       </CardContent>

@@ -19,17 +19,36 @@ const THEME_STORAGE_KEY = "88code_theme"
  */
 function get88CodeTheme(): string | null {
   try {
-    // 尝试从 localStorage 读取 theme
-    const theme = localStorage.getItem("theme")
-    if (theme === "dark" || theme === "light") {
-      return theme
+    // 从 vueuse-color-scheme 读取（网站实际使用的 key）
+    const vueTheme = localStorage.getItem("vueuse-color-scheme")
+    console.log("[ThemeSync] vueuse-color-scheme 值:", vueTheme)
+
+    if (vueTheme === "light") {
+      console.log("[ThemeSync] 网站主题: light")
+      return "light"
     }
 
-    // 如果没有找到，检查 HTML 的 class
+    if (vueTheme === "auto") {
+      // auto 模式：根据系统偏好或 HTML class 判断
+      console.log("[ThemeSync] 网站主题: auto，检查实际应用的主题")
+
+      // 检查 HTML 的 class 来判断实际应用的主题
+      if (document.documentElement.classList.contains("dark")) {
+        console.log("[ThemeSync] auto 模式实际应用: dark")
+        return "dark"
+      } else {
+        console.log("[ThemeSync] auto 模式实际应用: light")
+        return "light"
+      }
+    }
+
+    // 备选：检查 HTML 的 class
     if (document.documentElement.classList.contains("dark")) {
+      console.log("[ThemeSync] 从 HTML class 读取主题: dark")
       return "dark"
     }
 
+    console.log("[ThemeSync] 未找到主题设置，使用默认: light")
     return "light"
   } catch (error) {
     console.error("[ThemeSync] 读取主题失败:", error)
@@ -61,10 +80,12 @@ async function initThemeSync() {
 
   // 监听 localStorage 变化
   window.addEventListener("storage", (event) => {
-    if (event.key === "theme" && event.newValue) {
-      const newTheme = event.newValue
-      if (newTheme === "dark" || newTheme === "light") {
-        syncThemeToExtension(newTheme)
+    // 监听 vueuse-color-scheme key
+    if (event.key === "vueuse-color-scheme" && event.newValue) {
+      console.log(`[ThemeSync] 检测到 vueuse-color-scheme 变化:`, event.newValue)
+      const theme = get88CodeTheme()
+      if (theme) {
+        syncThemeToExtension(theme)
       }
     }
   })

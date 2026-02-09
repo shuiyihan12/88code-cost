@@ -37,6 +37,81 @@ export interface Subscription {
   resetTimes: number
 }
 
+// 服务状态相关类型
+export interface ServiceStatusTimeline {
+  status: "operational" | "degraded" | "error"
+  latency_ms: number | null
+  ping_latency_ms: number
+  checked_at: string
+  message: string
+  retry_count?: number
+}
+
+export interface ServiceStatusStatistics {
+  total_checks: number
+  operational_count: number
+  degraded_count: number
+  failed_count: number
+  validation_failed_count: number
+  success_rate: number
+  avg_latency_ms: number | null
+  min_latency_ms: number | null
+  max_latency_ms: number | null
+}
+
+export interface ServiceProvider {
+  id: string
+  name: string
+  type: string
+  model: string
+  group: string
+  display_group: string
+  endpoint: string
+  latest: ServiceStatusTimeline
+  statistics: ServiceStatusStatistics
+  timeline: ServiceStatusTimeline[]
+}
+
+export interface ServiceStatusSummary {
+  total: number
+  operational: number
+  degraded: number
+  failed: number
+  validation_failed: number
+  maintenance: number
+  avg_latency_ms: number
+}
+
+export interface ServiceStatusResponse {
+  providers: ServiceProvider[]
+  summary: ServiceStatusSummary
+  metadata: {
+    generated_at: string
+    poll_interval_ms: number
+    poll_interval_label: string
+    filters: {
+      group: string | null
+      model: string | null
+    }
+  }
+}
+
+// 分组倍率配置响应
+export interface GroupRatioConfigResponse {
+  configId: number
+  configKey: string
+  configName: string
+  configValue: string  // JSON 字符串，需要解析
+  createTime: string
+  remark: string
+  updateTime: string
+}
+
+// 分组倍率配置（解析后）
+export interface GroupRatioConfig {
+  [key: string]: number  // 分组名称 -> 倍率
+}
+
 // 登录信息
 export interface LoginInfo {
   employeeId: number
@@ -115,14 +190,14 @@ export interface TokenData {
 // 视图类型
 export enum ViewType {
   MAIN = "main",
-  SETTINGS = "settings"
+  SETTINGS = "settings",
+  SERVICE_STATUS = "service_status"
 }
 
 // 主题类型
 export enum ThemeType {
   LIGHT = "light",
-  DARK = "dark",
-  AUTO = "88code" // 跟随 88code 网站主题
+  DARK = "dark"
 }
 
 // 定时重置配置
@@ -152,7 +227,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   showDetailedTokenStats: false,
   autoRefreshEnabled: false,
   autoRefreshInterval: 60,
-  theme: ThemeType.AUTO,
+  theme: ThemeType.LIGHT,
   scheduledReset: {
     enabled: true // 默认启用自动重置
   }

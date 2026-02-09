@@ -1,7 +1,7 @@
 {
   "name": "88code-cost",
   "displayName": "88Code Cost",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "88Code Cost - 智能额度监控工具，实时追踪套餐使用情况并自动重置",
   "author": "88Code Team",
   "keywords": [
@@ -35,6 +35,7 @@
     "@plasmohq/storage": "^1.15.0",
     "@radix-ui/react-slot": "^1.2.4",
     "@radix-ui/react-switch": "^1.2.6",
+    "@radix-ui/react-tooltip": "^1.2.8",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "eruda": "^3.4.3",
@@ -53,6 +54,7 @@
     "@types/react-dom": "^18.2.25",
     "@types/webextension-polyfill": "^0.12.4",
     "autoprefixer": "^10.4.22",
+    "baseline-browser-mapping": "^2.9.19",
     "eslint": "^9.39.1",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-perfectionist": "^4.15.1",

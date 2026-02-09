@@ -9,7 +9,10 @@ import type {
   DashboardData,
   LoginInfo,
   Subscription,
-  UsageTrendPoint
+  UsageTrendPoint,
+  ServiceStatusResponse,
+  GroupRatioConfig,
+  GroupRatioConfigResponse
 } from "~/types"
 
 import { getAuthToken, getAuthTokenFromStorage } from "../storage"
@@ -172,19 +175,20 @@ async function createAuthHeaders(): Promise<HeadersInit> {
  */
 async function request<T>(
   url: string,
-  options: RequestInit = {}
+  options: RequestInit & { skipAuth?: boolean } = {}
 ): Promise<ApiResponse<T>> {
   try {
-    const headers = await createAuthHeaders()
+    const { skipAuth, ...fetchOptions } = options
+    const headers = skipAuth ? {} : await createAuthHeaders()
     const finalHeaders = {
       ...headers,
-      ...options.headers
+      ...fetchOptions.headers
     }
 
-    console.log(`[API] 请求: ${options.method || "GET"} ${url}`)
+    console.log(`[API] 请求: ${fetchOptions.method || "GET"} ${url}`)
 
     const response = await fetch(url, {
-      ...options,
+      ...fetchOptions,
       headers: finalHeaders,
       cache: 'no-cache'  // 防止浏览器缓存响应，确保获取最新数据
     })
@@ -276,21 +280,6 @@ export async function fetchUsageTrend(
 }
 
 /**
- * 切换自动重置开关
- * @param subscriptionId 订阅ID
- * @param autoResetWhenZero 是否在额度为0时自动重置
- */
-export async function toggleAutoReset(
-  subscriptionId: number,
-  autoResetWhenZero: boolean
-): Promise<ApiResponse<any>> {
-  // 使用函数形式的端点
-  const endpoint = API_ENDPOINTS.AUTO_RESET(subscriptionId)
-  const url = `${getApiUrl(endpoint)}?autoResetWhenZero=${autoResetWhenZero}`
-  return await request<any>(url, { method: "POST" })
-}
-
-/**
  * 手动重置套餐额度
  * @param subscriptionId 订阅ID
  */
@@ -301,4 +290,90 @@ export async function resetCredits(
   const endpoint = API_ENDPOINTS.RESET_CREDITS(subscriptionId)
   const url = getApiUrl(endpoint)
   return await request<any>(url, { method: "POST" })
+}
+
+/**
+ * 获取服务状态
+ */
+export async function fetchServiceStatus(): Promise<
+  ApiResponse<ServiceStatusResponse>
+> {
+  const url = getApiUrl(API_ENDPOINTS.SERVICE_STATUS)
+
+  try {
+    console.log(`[API] 请求服务状态: GET ${url}`)
+
+    const response = await fetch(url, {
+      method: "GET",
+      cache: 'no-cache'
+    })
+
+    if (!response.ok) {
+      console.error(`[API] 服务状态请求失败 [${response.status}]`)
+      return {
+        success: false,
+        data: null as any,
+        message: `HTTP ${response.status}: ${response.statusText}`
+      }
+    }
+
+    const data = await response.json() as ServiceStatusResponse
+    console.log(`[API] 服务状态请求成功，获取到 ${data.providers?.length || 0} 个服务`)
+
+    return {
+      success: true,
+      data: data
+    }
+  } catch (err) {
+    console.error(`[API] 服务状态请求异常:`, err)
+    return {
+      success: false,
+      data: null as any,
+      message: err instanceof Error ? err.message : "未知错误"
+    }
+  }
+}
+
+/**
+ * 获取分组倍率配置
+ */
+export async function fetchGroupRatioConfig(): Promise<
+  ApiResponse<GroupRatioConfig>
+> {
+  try {
+    const url = getApiUrl(API_ENDPOINTS.GROUP_RATIO_CONFIG)
+    const response = await request<GroupRatioConfigResponse>(url)
+
+    if (response.success && response.data) {
+      // 解析 configValue JSON 字符串
+      try {
+        const config = JSON.parse(response.data.configValue) as GroupRatioConfig
+        return {
+          success: true,
+          data: config
+        }
+      } catch (parseError) {
+        console.error("[API] 解析分组倍率配置失败:", parseError)
+        return {
+          success: false,
+          data: {} as GroupRatioConfig,
+          message: "配置数据格式错误"
+        }
+      }
+    }
+
+    // 请求失败，返回错误响应
+    return {
+      success: false,
+      data: {} as GroupRatioConfig,
+      message: response.message || "获取配置失败"
+    }
+  } catch (err) {
+    console.error("[API] 获取分组倍率配置异常:", err)
+    return {
+      success: false,
+      data: {} as GroupRatioConfig,
+      message: err instanceof Error ? err.message : "未知错误"
+    }
+  }
 }
