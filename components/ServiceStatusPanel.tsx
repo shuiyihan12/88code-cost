@@ -45,14 +45,6 @@ export function ServiceStatusPanel({
   groupRatioConfig,
   loading
 }: ServiceStatusPanelProps) {
-  if (loading) {
-    return <ServiceStatusPanelSkeleton />
-  }
-
-  if (!providers || providers.length === 0) {
-    return null
-  }
-
   // 按 display_group 分组
   const groupedProviders = useMemo(() => {
     const groups = new Map<string, ServiceProvider[]>()
@@ -65,6 +57,14 @@ export function ServiceStatusPanel({
     })
     return Array.from(groups.entries())
   }, [providers])
+
+  if (loading) {
+    return <ServiceStatusPanelSkeleton />
+  }
+
+  if (!providers || providers.length === 0) {
+    return null
+  }
 
   return (
     <div className="space-y-3">

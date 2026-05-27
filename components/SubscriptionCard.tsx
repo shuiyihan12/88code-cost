@@ -6,20 +6,13 @@
 import React, { useState, useEffect, useRef } from "react"
 
 import type { Subscription } from "~/types"
-import { resetCredits } from "~/lib/api/client"
-import { getResetCountdown } from "~/lib/utils/format"
-import { useScheduledResetCountdown } from "~/hooks/useScheduledResetCountdown"
-import { canReset } from "~/lib/services/scheduledReset"
 import { Card, CardContent, CardHeader } from "~/components/ui/card"
 import { Badge } from "~/components/ui/badge"
-import { Button } from "~/components/ui/button"
-import { Switch } from "~/components/ui/switch"
 import { Progress } from "~/components/ui/progress"
 import type { PaygoUsageStats } from "~/hooks/usePaygoUsageStats"
 
 interface SubscriptionCardProps {
   subscription: Subscription
-  onRefresh?: () => void
   paygoUsageStats?: PaygoUsageStats
   paygoUsageLoading?: boolean
   paygoUsageError?: string | null
@@ -27,7 +20,6 @@ interface SubscriptionCardProps {
 
 export function SubscriptionCard({
   subscription,
-  onRefresh,
   paygoUsageStats,
   paygoUsageLoading,
   paygoUsageError
@@ -61,89 +53,19 @@ export function SubscriptionCard({
   const remainingPercentage =
     creditLimit > 0 ? ((currentCredits / creditLimit) * 100).toFixed(1) : 0
 
-  // 状态管理
-  const [isResetting, setIsResetting] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [successMessage, setSuccessMessage] = useState<string | null>(null)
-
-  // 定时重置倒计时
-  const scheduledCountdown = useScheduledResetCountdown()
-
-  // 手动重置倒计时状态
-  const [resetCountdown, setResetCountdown] = useState(
-    getResetCountdown(subscription.lastCreditReset)
-  )
-
   // 套餐最后期限倒计时状态
   const [expiryCountdown, setExpiryCountdown] = useState(
     getCountdown(subscription.endDate)
   )
 
-  // 检查是否满足定时重置条件
-  const scheduledResetCheck = canReset(subscription, scheduledCountdown.requiredResetTimes)
-
   // 每秒更新倒计时
   useEffect(() => {
     const timer = setInterval(() => {
-      setResetCountdown(getResetCountdown(subscription.lastCreditReset))
       setExpiryCountdown(getCountdown(subscription.endDate))
     }, 1000)
 
     return () => clearInterval(timer)
-  }, [subscription.lastCreditReset, subscription.endDate])
-
-  // 自动清除成功消息（3秒后）
-  useEffect(() => {
-    if (successMessage) {
-      const timer = setTimeout(() => {
-        setSuccessMessage(null)
-      }, 3000)
-
-      return () => clearTimeout(timer)
-    }
-  }, [successMessage])
-
-  // 手动重置额度
-  const handleManualReset = async () => {
-    // 如果不能重置，直接返回
-    if (!resetCountdown.canReset) {
-      return
-    }
-
-    // 如果剩余额度为100%，不允许重置
-    if (currentCredits === creditLimit) {
-      return
-    }
-
-    if (!confirm("确定要重置此套餐的额度吗？")) {
-      return
-    }
-    setIsResetting(true)
-    setError(null)
-    setSuccessMessage(null)
-    try {
-      const result = await resetCredits(subscription.id)
-      if (result.success) {
-        setSuccessMessage("额度重置成功")
-        console.log(`[SubscriptionCard] 额度重置成功`)
-        // 立即更新倒计时状态
-        setResetCountdown(getResetCountdown(new Date().toISOString()))
-        // 刷新数据（优化为800ms）
-        if (onRefresh) {
-          setTimeout(() => onRefresh(), 800)
-        }
-      } else {
-        setError(result.message || "重置失败")
-        console.error(`[SubscriptionCard] 重置额度失败:`, result.message)
-      }
-    } catch (err) {
-      const errorMsg = err instanceof Error ? err.message : "未知错误"
-      setError(errorMsg)
-      console.error(`[SubscriptionCard] 重置额度异常:`, err)
-    } finally {
-      setIsResetting(false)
-    }
-  }
+  }, [subscription.endDate])
 
   const getStatusVariant = (status: string): "success" | "destructive" | "secondary" | "info" => {
     switch (status) {
@@ -246,77 +168,52 @@ export function SubscriptionCard({
   return (
     <Card className="group transition-all duration-300 hover:shadow-md">
       <CardHeader className="p-4 pb-3">
-        {/* 精简的头部 */}
         <div className="flex items-start justify-between gap-4">
           <div className="flex-1">
-            <h3 className="text-base font-semibold">
-              {subscription.subscriptionPlanName}
-            </h3>
-            <div className="mt-1.5 flex items-center gap-2">
-              <Badge variant={getStatusVariant(subscription.subscriptionStatus)}>
-                {subscription.subscriptionStatus}
-              </Badge>
-              <span className="text-xs text-muted-foreground">
-                {subscription.billingCycleDesc}
-              </span>
-            </div>
+            {isPaygo ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-base font-semibold">
+                  {subscription.subscriptionPlanName}
+                </h3>
+                <Badge variant={getStatusVariant(subscription.subscriptionStatus)}>
+                  {subscription.subscriptionStatus}
+                </Badge>
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  {expiryCountdown}
+                </span>
+              </div>
+            ) : (
+              <>
+                <h3 className="text-base font-semibold">
+                  {subscription.subscriptionPlanName}
+                </h3>
+                <div className="mt-1.5 flex items-center gap-2">
+                  <Badge variant={getStatusVariant(subscription.subscriptionStatus)}>
+                    {subscription.subscriptionStatus}
+                  </Badge>
+                </div>
+              </>
+            )}
           </div>
           <div className="flex flex-col items-end gap-2">
             <div className="text-xs text-muted-foreground tabular-nums">
-              {expiryCountdown}
+              {isPaygo ? (
+                <span className="font-semibold text-foreground">
+                  ${currentCredits.toFixed(2)}
+                </span>
+              ) : (
+                expiryCountdown
+              )}
             </div>
-            {/* 重置额度按钮 - 仅非 PAYGO 套餐显示 */}
-            {!isPaygo && (
-              <Button
-                onClick={handleManualReset}
-                disabled={isResetting || !resetCountdown.canReset || currentCredits === creditLimit || subscription.resetTimes === 0}
-                size="sm"
-                variant={resetCountdown.canReset && currentCredits !== creditLimit && subscription.resetTimes > 0 ? "default" : "outline"}
-                className={`text-xs h-7 px-3 whitespace-nowrap transition-all ${
-                  resetCountdown.canReset && currentCredits !== creditLimit && subscription.resetTimes > 0
-                    ? "bg-blue-600 hover:bg-blue-700 text-white dark:bg-blue-500 dark:hover:bg-blue-600"
-                    : "text-gray-600 dark:text-gray-400"
-                }`}>
-                {isResetting ? (
-                  <span className="flex items-center gap-1.5">
-                    <svg className="animate-spin h-3 w-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg>
-                    重置中
-                  </span>
-                ) : (
-                  <span>
-                    {subscription.resetTimes === 0
-                      ? "无重置次数"
-                      : currentCredits === creditLimit
-                        ? "额度已满"
-                        : resetCountdown.canReset
-                          ? "重置额度"
-                          : resetCountdown.remainingTime}
-                  </span>
-                )}
-              </Button>
-            )}
           </div>
         </div>
       </CardHeader>
 
       <CardContent className="px-4 pb-4 pt-0 space-y-3">
-        {/* PAYGO 套餐：余额制展示 */}
+        {/* PAYGO 套餐：余额展示与用量预测 */}
         {isPaygo ? (
           <div className="space-y-3">
-            {/* 账户余额 - 精简单行设计 */}
-            <div className="flex items-baseline justify-between rounded-lg border border-gray-200 bg-white/80 px-3 py-2 dark:border-gray-800 dark:bg-gray-900/60">
-              <span className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                可用余额
-              </span>
-              <span className="text-2xl font-semibold text-gray-900 dark:text-white">
-                ${currentCredits.toFixed(2)}
-              </span>
-            </div>
-
-            {/* PAYGO 余额可用天数 */}
+            {/* 预测区展示预计可用天数，余额回到卡片右上角 */}
             <div className="rounded-lg border border-dashed border-gray-200 bg-gray-50/70 px-3 py-3 dark:border-gray-700 dark:bg-gray-900/40">
               {paygoUsageLoading ? (
                 <p className="text-sm text-gray-500 dark:text-gray-400">正在计算最近用量...</p>
@@ -387,17 +284,10 @@ export function SubscriptionCard({
             </div>
           </div>
         ) : (
-          /* 常规套餐：配额制展示 */
+          /* 普通余额展示 */
           <>
-            {/* 单行额度展示 - 无边框 */}
             <div className="flex items-baseline justify-between">
-              {/* 重置次数显示 */}
-              {subscription.resetTimes > 0 && (
-                <Badge variant="outline" className="text-xs">
-                  ×{subscription.resetTimes}
-                </Badge>
-              )}
-              <span className={`text-sm font-semibold ${subscription.resetTimes === 0 ? 'ml-auto' : ''}`}>
+              <span className="ml-auto text-sm font-semibold">
                 <span className="text-primary">${currentCredits.toFixed(2)}</span>
                 <span className="mx-1 text-muted-foreground">/</span>
                 <span className="text-foreground">${creditLimit.toFixed(2)}</span>
@@ -420,49 +310,6 @@ export function SubscriptionCard({
               />
             </div>
           </>
-        )}
-
-        {/* 定时重置倒计时提醒 - 仅在3分钟内显示且额度未满时 */}
-        {/* 注意：倒计时是全局的（在 popup.tsx 中通过 useScheduledResetCountdown 统一管理） */}
-        {/* PAYGO 套餐不参与定时重置，已在 hasEligibleSubscriptions 中被过滤 */}
-        {/* 额度已满时不显示倒计时，因为无需重置 */}
-        {!isPaygo && scheduledCountdown.isImminent && currentCredits < creditLimit && (
-          <div className="relative overflow-hidden rounded-lg bg-gradient-to-r from-indigo-500 to-purple-600 dark:from-indigo-600 dark:to-purple-700 px-3 py-2">
-            {/* 光效背景 */}
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,rgba(139,92,246,0.3),rgba(255,255,255,0))]" />
-
-            {/* 内容 */}
-            <div className="relative flex items-center justify-between">
-              <span className="text-sm font-semibold tracking-wide text-white drop-shadow-lg">
-                定时重置倒计时
-              </span>
-              <div className="flex items-baseline gap-1">
-                <span className="text-xl font-bold tabular-nums text-white drop-shadow-lg">
-                  {Math.floor(scheduledCountdown.timeUntilReset / 1000)}
-                </span>
-                <span className="text-xs font-medium text-white/80">秒</span>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* 错误和成功提示 */}
-        {(error || successMessage) && (
-          <div className="space-y-2">
-            {/* 错误提示 */}
-            {error && (
-              <div className="rounded-md bg-destructive/10 p-1.5">
-                <p className="text-xs text-destructive">{error}</p>
-              </div>
-            )}
-
-            {/* 成功提示 */}
-            {successMessage && (
-              <div className="rounded-md bg-green-500/10 p-1.5">
-                <p className="text-xs text-green-600 dark:text-green-400">{successMessage}</p>
-              </div>
-            )}
-          </div>
         )}
       </CardContent>
     </Card>

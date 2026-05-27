@@ -31,9 +31,6 @@ export const API_ENDPOINTS = {
   // ===== 订阅管理 =====
   /** 获取我的订阅列表 */
   SUBSCRIPTIONS: "/admin-api/cc-admin/system/subscription/my",
-  /** 手动重置额度（需要 subscriptionId） */
-  RESET_CREDITS: (subscriptionId: number) =>
-    `/admin-api/cc-admin/system/subscription/my/reset-credits/${subscriptionId}`,
 
   // ===== 数据统计 =====
   /** 获取仪表盘数据 */

@@ -42,7 +42,7 @@ export async function hasOpenWebsiteTabs(): Promise<boolean> {
  * 1. 先检查是否有打开的 88code.ai 标签页
  * 2. 有标签页：从网站 localStorage 读取 token（确保获取最新）
  * 3. 没有标签页：快速返回 null，让调用方使用缓存 token
- * 4. 读取成功后同步到扩展 storage（供 background 等使用）
+ * 4. 读取成功后同步到扩展 storage，供后续无网站标签页时降级使用
  */
 export async function getAuthToken(): Promise<string | null> {
   try {
@@ -59,7 +59,6 @@ export async function getAuthToken(): Promise<string | null> {
     if (websiteToken) {
       const cleanedToken = cleanToken(websiteToken)
       storageLogger.info("成功从网站读取 token，已同步到扩展 storage")
-      // 同步到扩展 storage（供 background 等其他场景使用）
       await saveAuthToken(cleanedToken || "")
       return cleanedToken
     }
@@ -218,7 +217,6 @@ export async function saveAuthToken(token: string): Promise<void> {
 
 /**
  * 从扩展 storage 直接读取 authToken
- * 用于 background worker 等无法访问网站 localStorage 的场景
  */
 export async function getAuthTokenFromStorage(): Promise<string | null> {
   try {

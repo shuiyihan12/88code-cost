@@ -6,35 +6,21 @@
 export interface SubscriptionPlan {
   id: number
   subscriptionName: string
-  billingCycle: string
   cost: number
-  features: string
   creditLimit: number
-  planType: string
 }
 
 // 订阅信息
 export interface Subscription {
   id: number
-  employeeId: number
-  employeeName: string
-  employeeEmail: string
   currentCredits: number
-  subscriptionPlanId: number
   subscriptionPlanName: string
   cost: number
   startDate: string
   endDate: string
-  billingCycle: string
-  billingCycleDesc: string
-  remainingDays: number
   subscriptionStatus: string
   subscriptionPlan: SubscriptionPlan
   isActive: boolean
-  autoRenew: boolean
-  autoResetWhenZero: boolean
-  lastCreditReset: string | null
-  resetTimes: number
 }
 
 // 服务状态相关类型
@@ -187,23 +173,10 @@ export interface TokenData {
   isValid: boolean
 }
 
-// 视图类型
-export enum ViewType {
-  MAIN = "main",
-  SETTINGS = "settings",
-  SERVICE_STATUS = "service_status"
-}
-
 // 主题类型
 export enum ThemeType {
   LIGHT = "light",
   DARK = "dark"
-}
-
-// 定时重置配置
-// 固定在 18:55 和 23:55 执行，随机延迟 0-15 秒
-export interface ScheduledResetConfig {
-  enabled: boolean // 是否启用自动重置
 }
 
 // 应用设置
@@ -217,9 +190,6 @@ export interface AppSettings {
 
   // 主题设置
   theme: ThemeType // 主题模式
-
-  // 定时重置设置
-  scheduledReset: ScheduledResetConfig
 }
 
 // 默认设置
@@ -227,8 +197,5 @@ export const DEFAULT_SETTINGS: AppSettings = {
   showDetailedTokenStats: false,
   autoRefreshEnabled: false,
   autoRefreshInterval: 60,
-  theme: ThemeType.LIGHT,
-  scheduledReset: {
-    enabled: true // 默认启用自动重置
-  }
+  theme: ThemeType.LIGHT
 }

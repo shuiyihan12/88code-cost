@@ -75,7 +75,7 @@ export function EmptyState() {
                   />
                 </svg>
               </div>
-              <p className="text-xs font-medium text-foreground">一键重置额度</p>
+              <p className="text-xs font-medium text-foreground">PAYGO 可用天数预测</p>
             </div>
           </div>
 

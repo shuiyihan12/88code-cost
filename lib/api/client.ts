@@ -28,32 +28,10 @@ let sessionTokenCache: string | null = null
 let sessionTokenPromise: Promise<string | null> | null = null
 
 /**
- * 检测是否在 background worker 上下文中
- */
-function isBackgroundContext(): boolean {
-  // 检测是否有 document 对象（background worker 中没有）
-  if (typeof document === 'undefined') {
-    return true
-  }
-
-  // 检测是否在 service worker 中
-  // 使用 self.constructor.name 避免直接引用 ServiceWorkerGlobalScope
-  if (typeof self !== 'undefined' && self.constructor && self.constructor.name === 'ServiceWorkerGlobalScope') {
-    return true
-  }
-
-  return false
-}
-
-/**
  * 获取会话级别缓存的 token
  * 如果是首次调用，从网站读取并缓存；后续调用直接返回缓存
  *
  * 注意：此函数处理并发调用，多个同时调用只会触发一次 getAuthToken()
- *
- * Background Worker 策略：
- * 1. 优先从扩展 storage 读取（由 popup 同步过来）
- * 2. 如果 storage 为空，尝试从网站读取（可能失败）
  */
 export async function getSessionToken(): Promise<string | null> {
   // 如果已有缓存，直接返回
@@ -68,74 +46,35 @@ export async function getSessionToken(): Promise<string | null> {
     return await sessionTokenPromise
   }
 
-  // 首次获取 token
-  const isBackground = isBackgroundContext()
-  if (isBackground) {
-    console.log("[API] 在 background 上下文中，优先从 storage 读取 token")
-
-    sessionTokenPromise = getAuthTokenFromStorage()
-      .then(token => {
-        if (token) {
-          console.log("[API] ✅ 从 storage 读取 token 成功")
-          sessionTokenCache = token
-          sessionTokenPromise = null
-          return token
-        }
-
-        // Storage 为空，尝试从网站读取（可能失败）
-        console.log("[API] ⚠️ Storage 中没有 token，尝试从网站读取（可能失败）")
-        return getAuthToken()
-          .then(webToken => {
-            sessionTokenCache = webToken
-            sessionTokenPromise = null
-            if (webToken) {
-              console.log("[API] ✅ 从网站读取 token 成功")
-            } else {
-              console.error("[API] ❌ 从网站读取 token 失败")
-              console.error("[API] [TIP] 请先打开 popup，让它从网站同步 token 到 storage")
-            }
-            return webToken
-          })
-      })
-      .catch(error => {
-        apiLogger.error("获取 token 失败:", error)
+  apiLogger.info("首次获取 token（会话开始）")
+  sessionTokenPromise = getAuthToken()
+    .then(token => {
+      if (token) {
+        console.log("[API] ✅ 从网站读取 token 成功")
+        sessionTokenCache = token
         sessionTokenPromise = null
-        return null
-      })
-  } else {
-    // Popup 上下文：优先从网站读取，降级到缓存
-    apiLogger.info("首次获取 token（会话开始）")
-    sessionTokenPromise = getAuthToken()
-      .then(token => {
-        if (token) {
-          // 从网站读取成功（有打开的标签页）
-          console.log("[API] ✅ 从网站读取 token 成功")
-          sessionTokenCache = token
-          sessionTokenPromise = null
-          return token
-        }
+        return token
+      }
 
-        // 网站读取失败（没有打开的标签页），降级到缓存
-        console.log("[API] ⚠️ 没有打开的网站标签页，尝试使用缓存 token")
-        return getAuthTokenFromStorage()
-          .then(cachedToken => {
-            sessionTokenCache = cachedToken
-            sessionTokenPromise = null
-            if (cachedToken) {
-              console.log("[API] ✅ 使用缓存 token")
-            } else {
-              console.error("[API] ❌ 缓存中也没有 token")
-              console.error("[API] [TIP] 请先访问并登录 88code.ai")
-            }
-            return cachedToken
-          })
-      })
-      .catch(error => {
-        apiLogger.error("获取 token 失败:", error)
-        sessionTokenPromise = null
-        return null
-      })
-  }
+      console.log("[API] ⚠️ 没有打开的网站标签页，尝试使用缓存 token")
+      return getAuthTokenFromStorage()
+        .then(cachedToken => {
+          sessionTokenCache = cachedToken
+          sessionTokenPromise = null
+          if (cachedToken) {
+            console.log("[API] ✅ 使用缓存 token")
+          } else {
+            console.error("[API] ❌ 缓存中也没有 token")
+            console.error("[API] [TIP] 请先访问并登录 88code.ai")
+          }
+          return cachedToken
+        })
+    })
+    .catch(error => {
+      apiLogger.error("获取 token 失败:", error)
+      sessionTokenPromise = null
+      return null
+    })
 
   return await sessionTokenPromise
 }
@@ -250,9 +189,12 @@ export async function fetchSubscriptions(): Promise<
   const result = await request<Subscription[]>(url)
 
   if (result.success && result.data) {
-    // 只返回状态为"活跃中"且 isActive 为 true 的订阅
+    // 只返回活跃的 PAYGO 订阅。
     result.data = result.data.filter(
-      (sub) => sub.subscriptionStatus === "活跃中" && sub.isActive === true
+      (sub) =>
+        sub.subscriptionStatus === "活跃中" &&
+        sub.isActive === true &&
+        sub.subscriptionPlanName.includes("PAYGO")
     )
     console.log(`[API] 过滤后的活跃订阅数量: ${result.data.length}`)
   }
@@ -277,19 +219,6 @@ export async function fetchUsageTrend(
 ): Promise<ApiResponse<UsageTrendPoint[]>> {
   const url = `${getApiUrl(API_ENDPOINTS.USAGE_TREND)}?days=${days}&granularity=${granularity}`
   return await request<UsageTrendPoint[]>(url)
-}
-
-/**
- * 手动重置套餐额度
- * @param subscriptionId 订阅ID
- */
-export async function resetCredits(
-  subscriptionId: number
-): Promise<ApiResponse<any>> {
-  // 使用函数形式的端点
-  const endpoint = API_ENDPOINTS.RESET_CREDITS(subscriptionId)
-  const url = getApiUrl(endpoint)
-  return await request<any>(url, { method: "POST" })
 }
 
 /**

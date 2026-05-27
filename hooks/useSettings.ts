@@ -79,23 +79,9 @@ export function useSettings() {
     }
   }
 
-  // 重置设置
-  const resetSettings = async () => {
-    try {
-      await storage.set(SETTINGS_KEY, DEFAULT_SETTINGS)
-      setSettings(DEFAULT_SETTINGS)
-      console.log("[useSettings] 设置已重置")
-      return true
-    } catch (error) {
-      console.error("[useSettings] 重置设置失败:", error)
-      return false
-    }
-  }
-
   return {
     settings,
     loading,
-    saveSettings,
-    resetSettings
+    saveSettings
   }
 }

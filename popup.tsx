@@ -2,12 +2,9 @@ import "./reset.css"
 
 import eruda from "eruda"
 import { useCallback, useEffect, useMemo, useState } from "react"
+import { RefreshCw } from "lucide-react"
 
 import { RefreshButton } from "./components/RefreshButton"
-import { SettingsButton } from "./components/SettingsButton"
-import { ServiceStatusButton } from "./components/ServiceStatusButton"
-import { SettingsPanel } from "./components/SettingsPanel"
-import { ServiceStatusView } from "./components/ServiceStatusView"
 import { ThemeSwitcher } from "./components/ThemeSwitcher"
 import LoginPrompt from "./components/LoginPrompt"
 import {
@@ -15,6 +12,7 @@ import {
   UsageDisplaySkeleton
 } from "./components/Skeleton"
 import { SubscriptionCard } from "./components/SubscriptionCard"
+import { ServiceStatusPanel, ServiceStatusPanelSkeleton } from "./components/ServiceStatusPanel"
 import { UsageDisplay } from "./components/UsageDisplay"
 import { useAuth } from "./hooks/useAuth"
 import { useDashboard } from "./hooks/useDashboard"
@@ -23,11 +21,10 @@ import { useSettings } from "./hooks/useSettings"
 import { usePaygoUsageStats } from "./hooks/usePaygoUsageStats"
 import { useServiceStatus } from "./hooks/useServiceStatus"
 import packageJson from "./package.json"
-import { useResetWindowTracker } from "./hooks/useResetWindowTracker"
 import { useVersionCheck } from "./hooks/useVersionCheck"
 import { browserAPI } from "./lib/browser-api"
-import { extractResetTimes } from "./lib/utils/resetTime"
-import { ViewType, ThemeType } from "./types"
+import { ThemeType } from "./types"
+import { Button } from "./components/ui/button"
 
 // 在开发环境中启用 Eruda 调试工具
 if (process.env.NODE_ENV === "development") {
@@ -55,11 +52,10 @@ const isBannerSuppressed = (): boolean => {
 }
 
 function IndexPopup() {
-  const [currentView, setCurrentView] = useState<ViewType>(ViewType.MAIN)
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [updateBannerDismissed, setUpdateBannerDismissed] = useState(false)
   const { tokenData, loading: authLoading, retry } = useAuth()
-  const { settings, loading: settingsLoading, saveSettings, resetSettings } = useSettings()
+  const { settings, loading: settingsLoading, saveSettings } = useSettings()
   const { hasUpdate, latestVersion, releaseUrl } = useVersionCheck()
 
   // 使用 Hook 获取数据
@@ -118,26 +114,6 @@ function IndexPopup() {
     }
   }, [tokenData.isValid, isRefreshing, refreshDashboard, refreshSubscriptions, hasPaygo, refreshPaygoUsage])
 
-  // 打开设置
-  const handleOpenSettings = () => {
-    setCurrentView(ViewType.SETTINGS)
-  }
-
-  // 关闭设置
-  const handleCloseSettings = () => {
-    setCurrentView(ViewType.MAIN)
-  }
-
-  // 打开服务状态监控
-  const handleOpenServiceStatus = () => {
-    setCurrentView(ViewType.SERVICE_STATUS)
-  }
-
-  // 关闭服务状态监控
-  const handleCloseServiceStatus = () => {
-    setCurrentView(ViewType.MAIN)
-  }
-
   // 切换主题
   const handleThemeChange = (theme: ThemeType) => {
     console.log("[Popup] 用户点击主题切换按钮")
@@ -164,24 +140,6 @@ function IndexPopup() {
     setUpdateBannerDismissed(true) // 同时在当前会话中隐藏
   }
 
-  // popup 打开时更新图标状态
-  // 注意：不再主动调用 handleRefresh()，因为优化后的 hooks 会自动从缓存加载数据
-  useEffect(() => {
-    // 非阻塞地通知 background 更新图标状态
-    // 使用 Promise 避免阻塞渲染
-    Promise.resolve().then(() => {
-      browserAPI.runtime.sendMessage({
-        action: "updateIcon",
-        isAuthenticated: tokenData.isValid,
-        token: tokenData.authToken
-      }).catch(() => {
-        // 忽略错误（background 可能还未初始化）
-      })
-    })
-
-    // Popup 已打开，hooks 将自动从缓存加载数据（秒开优化）
-  }, [tokenData.isValid])
-
   // 统一的自动刷新定时器
   useEffect(() => {
     if (!tokenData.isValid) {
@@ -204,67 +162,6 @@ function IndexPopup() {
 
     return () => clearInterval(timer)
   }, [tokenData.isValid, settings.autoRefreshEnabled, settings.autoRefreshInterval, refreshDashboard, refreshSubscriptions, hasPaygo, refreshPaygoUsage])
-
-  // 检查是否有符合规则的套餐（非 PAYGO、活跃中、额度未满、有剩余重置次数）
-  const hasEligibleSubscriptions = (): boolean => {
-    return subscriptions.some((sub) => {
-      const basicCheck =
-        !sub.subscriptionPlanName.includes("PAYGO") &&
-        sub.isActive &&
-        sub.subscriptionStatus === "活跃中"
-
-      if (!basicCheck) return false
-
-      // 额度未满
-      const notFull = sub.currentCredits < sub.subscriptionPlan.creditLimit
-
-      // 有剩余重置次数
-      const hasResetTimes = sub.resetTimes > 0
-
-      return notFull && hasResetTimes
-    })
-  }
-
-  // 窗口开始时的统一刷新回调
-  const onWindowStartRefresh = async (): Promise<void> => {
-    await Promise.all([refreshDashboard(), refreshSubscriptions()])
-  }
-
-  // 重置窗口追踪器 - 只追踪符合条件的套餐
-  const resetTimes = useMemo(() => {
-    if (subscriptions.length === 0) return []
-
-    // 筛选符合条件的套餐
-    const eligibleSubs = subscriptions.filter((sub) => {
-      const basicCheck =
-        !sub.subscriptionPlanName.includes("PAYGO") &&
-        sub.isActive &&
-        sub.subscriptionStatus === "活跃中"
-
-      if (!basicCheck) return false
-
-      // 额度未满
-      const notFull = sub.currentCredits < sub.subscriptionPlan.creditLimit
-
-      // 有剩余重置次数
-      const hasResetTimes = sub.resetTimes > 0
-
-      return notFull && hasResetTimes
-    })
-
-    // 只提取符合条件的套餐的窗口内冷却时间
-    return extractResetTimes(eligibleSubs, true)
-  }, [subscriptions])
-
-  const resetWindowStatus = useResetWindowTracker({
-    enabled: settings.scheduledReset.enabled && tokenData.isValid,
-    onWindowStartRefresh: onWindowStartRefresh,
-    hasEligibleSubscriptions: hasEligibleSubscriptions,
-    onResetTriggered: () => {
-      handleRefresh()
-    },
-    cooldownEndTimes: resetTimes
-  })
 
   // 首次加载时同步官网主题
   useEffect(() => {
@@ -309,28 +206,11 @@ function IndexPopup() {
 
   return (
     <div className="min-w-[460px] w-[460px] h-[600px] bg-white dark:bg-gray-900">
-      {currentView === ViewType.SETTINGS ? (
-        <SettingsPanel
-          settings={settings}
-          onSave={saveSettings}
-          onReset={resetSettings}
-          onClose={handleCloseSettings}
-        />
-      ) : currentView === ViewType.SERVICE_STATUS ? (
-        <ServiceStatusView
-          serviceStatus={serviceStatus}
-          groupRatioConfig={groupRatioConfig}
-          loading={serviceStatusLoading}
-          error={serviceStatusError}
-          onBack={handleCloseServiceStatus}
-          onRefresh={refreshServiceStatus}
-        />
-      ) : (
-        <div className="flex flex-col h-full overflow-y-auto">
-          {!authLoading && !tokenData.isValid ? (
-            <LoginPrompt onRetry={retry} />
-          ) : (
-            <div className="flex flex-col space-y-4 p-6">
+      <div className="flex flex-col h-full overflow-y-auto">
+        {!authLoading && !tokenData.isValid ? (
+          <LoginPrompt onRetry={retry} />
+        ) : (
+          <div className="flex flex-col space-y-4 p-6">
               {/* 头部 */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
@@ -345,8 +225,6 @@ function IndexPopup() {
                   </h1>
                   <div className="flex items-center space-x-2">
                     <ThemeSwitcher currentTheme={settings.theme} onThemeChange={handleThemeChange} />
-                    <ServiceStatusButton onClick={handleOpenServiceStatus} />
-                    <SettingsButton onClick={handleOpenSettings} />
                     {tokenData.isValid && (
                       <RefreshButton loading={loading} onRefresh={handleRefresh} />
                     )}
@@ -414,7 +292,6 @@ function IndexPopup() {
                       <SubscriptionCard
                         key={subscription.id}
                         subscription={subscription}
-                        onRefresh={handleRefresh}
                         paygoUsageStats={paygoUsageStats}
                         paygoUsageLoading={paygoUsageLoading}
                         paygoUsageError={paygoUsageError}
@@ -440,6 +317,49 @@ function IndexPopup() {
                 </div>
               )}
 
+              {tokenData.isValid && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+                      服务状态
+                    </h2>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={refreshServiceStatus}
+                      disabled={serviceStatusLoading}
+                      className="h-8 w-8 text-gray-700 dark:text-gray-300"
+                      title="刷新服务状态"
+                      aria-label="刷新服务状态"
+                    >
+                      <RefreshCw className={`h-4 w-4 ${serviceStatusLoading ? "animate-spin" : ""}`} />
+                    </Button>
+                  </div>
+
+                  {serviceStatusError && (
+                    <div className="rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-900 dark:bg-red-900/20">
+                      <p className="text-sm text-red-800 dark:text-red-200">
+                        {serviceStatusError}
+                      </p>
+                    </div>
+                  )}
+
+                  {serviceStatusLoading && !serviceStatus ? (
+                    <ServiceStatusPanelSkeleton />
+                  ) : serviceStatus?.providers?.length ? (
+                    <ServiceStatusPanel
+                      providers={serviceStatus.providers}
+                      groupRatioConfig={groupRatioConfig}
+                      loading={serviceStatusLoading}
+                    />
+                  ) : (
+                    <div className="rounded-lg border border-gray-200 p-4 text-center text-sm text-muted-foreground dark:border-gray-800">
+                      暂无服务状态数据
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* 版本信息和 GitHub */}
               <div className="border-t border-gray-200 pt-4 dark:border-gray-700">
                 <div className="flex items-center justify-center gap-2">
@@ -460,9 +380,8 @@ function IndexPopup() {
                 </div>
               </div>
             </div>
-          )}
-        </div>
-      )}
+        )}
+      </div>
     </div>
   )
 }

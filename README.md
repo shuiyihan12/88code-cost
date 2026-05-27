@@ -1,9 +1,14 @@
 # 88Code Cost
 
+> [!WARNING]
+> 风险提示：该项目官方已经失联，官网当前不可用。请各位用户和开发者尽可能寻求相关能力维护自己的利益。
+>
+> 中转站高度依赖上游产业、模型供应和官方政策变化，服务稳定性极不确定，且行业内存在圈钱跑路风险。使用前务必擦亮眼睛，不要被虚无缥缈的承诺产生盲目信任。充值请坚持用多少充多少，避免因贪图折扣导致本金损失或被长期套牢。
+
 <div align="center">
   <img src="assets/logo.png" alt="88Code Cost Logo" width="128" height="128">
-  <p><strong>智能额度监控工具，让您的 88Code 套餐使用一目了然</strong></p>
-  <p>🎯 智能预测可用天数 · 📊 实时追踪使用情况 · ⏰ 智能自动重置 · 🌙 深色模式支持</p>
+  <p><strong>智能额度监控工具，让您的 88Code PAYGO 使用一目了然</strong></p>
+  <p>🎯 PAYGO 可用天数预测 · 📊 服务状态监测 · 🌙 深色模式支持</p>
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Chrome Extension](https://img.shields.io/badge/Chrome-Extension-4285F4?style=flat&logo=google-chrome&logoColor=white)
@@ -44,10 +49,10 @@
 - 其他 Chromium 内核浏览器
 
 ### 核心特性
-- **智能预测** - PAYGO 套餐可用天数预测，合理规划额度使用
+- **智能预测** - PAYGO 可用天数预测，合理规划额度使用
+- **服务监测** - 在主页面查看多模型、多线路服务状态
 - **跨浏览器兼容** - 统一的 API 适配层
 - **类型安全** - 完整的 TypeScript 类型定义
-- **高性能** - 5 分钟智能缓存机制
 - **现代化 UI** - 响应式设计 + 深色模式
 - **自动同步** - 30 秒自动刷新数据
 
@@ -69,14 +74,14 @@
         <p><em>套餐概览</em></p>
       </td>
       <td align="center">
-        <a href="assets/preview_paygo.png" target="_blank">
-          <img src="assets/preview_paygo.png"
-               alt="PAYGO 套餐智能预测"
+        <a href="assets/preview_monitor.png" target="_blank">
+          <img src="assets/preview_monitor.png"
+               alt="服务状态监测"
                width="350"
                loading="lazy"
                style="max-width: 100%; height: auto; cursor: pointer;">
         </a>
-        <p><em>🎯 智能预测可用天数</em></p>
+        <p><em>服务状态监测</em></p>
       </td>
     </tr>
   </table>
@@ -99,15 +104,14 @@
 > 日均消费 = 总消费额 ÷ 已使用天数
 
 ### 📊 实时监控
-- 一键查看所有套餐的使用情况
+- 一键查看 PAYGO 使用情况
 - 可视化进度条显示剩余额度
-- 自动计算重置倒计时
+- 自动刷新最新余额与用量趋势
 
-### ⏰ 智能重置
-- **18:55** 智能重置策略：优先重置未满额的套餐，预留最后一次给晚间兜底
-- **23:55** 兜底重置：确保所有套餐额度不浪费
-- 浏览器后台自动执行，无需手动操作
-- Service Worker 通过 `chrome.alarms` 唤醒，确保在 MV3 环境中准时执行即使后台被挂起
+### 📡 服务状态监测
+- 在主页面套餐列表下方查看多模型、多线路服务状态
+- 显示服务可用性、延迟、倍率和最近状态时间线
+- 支持手动刷新服务状态
 
 ### ✨ 极致体验
 - 现代化界面设计，支持深色模式
@@ -162,9 +166,9 @@
 ### 首次使用
 
 #### 步骤 1：登录 88Code
-1. 访问 [88code.ai](https://www.88code.ai)
-2. 使用您的账号登录
-3. 确保登录状态有效（不要退出登录）
+1. 当前官网不可用，历史用户如仍有可用替代入口，请先确认服务方可信度
+2. 使用前请评估 token、余额和充值风险
+3. 不建议为追求折扣进行大额预充值
 
 #### 步骤 2：安装扩展
 - 从 [Releases](../../releases) 页面下载对应浏览器的扩展包
@@ -176,23 +180,21 @@
 3. 稍等片刻，数据加载完成
 
 #### 步骤 4：查看数据
-- **总览区域**：显示所有套餐的汇总数据（总额度/已用/剩余）
-- **套餐列表**：显示每个活跃套餐的详细信息
+- **总览区域**：显示账号维度的汇总数据
+- **PAYGO 列表**：显示活跃 PAYGO 的余额与预测信息
+- **服务状态**：显示多模型、多线路的可用性和延迟
 
 ### 核心功能使用
 
-#### 1️⃣ 查看套餐详情
+#### 1️⃣ 查看 PAYGO 详情
 
-每个套餐卡片包含完整信息：
-- **套餐名称**：如"基础版"、"专业版"等
+每个 PAYGO 卡片包含完整信息：
+- **套餐名称**：PAYGO
 - **套餐状态**：活跃中、已过期等
 - **使用进度**：
-  - 剩余额度 / 总额度（如：8,000 / 10,000）
-  - 可视化进度条（绿色=充足，黄色=警告，红色=不足）
-- **重置信息**：
-  - 距离下次重置的倒计时（如：5小时30分钟后重置）
-  - 剩余可重置次数
-- **操作按钮**：手动重置按钮（点击立即重置该套餐）
+  - 当前可用余额
+  - 基于近 3 / 7 / 15 / 30 天用量的可用天数预测
+- **服务状态**：套餐列表下方显示服务可用性、倍率和延迟
 
 #### 2️⃣ 手动刷新数据
 
@@ -203,70 +205,21 @@
    - 立即获取最新数据
    - 适用于刚使用完额度，想查看最新余额的场景
 
-#### 3️⃣ 启用智能重置
+#### 3️⃣ 查看服务状态
 
-**开启步骤：**
-1. 点击右上角的设置按钮
-2. 找到"定时重置"选项
-3. 开启 **"启用定时重置"** 开关
-4. 系统将在 18:55 和 23:55 自动重置套餐
-
-**注意事项：**
-- 浏览器必须保持运行（可以最小化，但不要完全关闭）
-- 不需要打开扩展，后台会自动执行
-- 重置后会自动更新数据，下次打开扩展即可看到最新状态
+- 服务状态位于套餐列表下方
+- 点击服务状态标题右侧的刷新按钮可重新拉取最新状态
+- 状态点可悬停查看具体时间、延迟和异常信息
 
 #### 4️⃣ 切换主题
 
-支持三种主题模式：
+支持两种主题模式：
 1. **浅色模式**：白色背景，适合白天使用
 2. **深色模式**：黑色背景，适合夜间使用
-3. **跟随88code**：自动跟随 88code.ai 网站的主题
 
 **切换方法：**
 - 点击右上角的主题按钮
-- 每次点击循环切换：浅色 → 深色 → 跟随88code → 浅色
-
-#### 5️⃣ 手动重置单个套餐
-
-除了定时自动重置，您也可以手动重置：
-1. 在套餐卡片中找到"重置"按钮
-2. 点击后立即重置该套餐
-3. 重置成功后，额度恢复到满额状态
-
-**使用场景：**
-- 当前额度用完了，想立即重置继续使用
-- 测试重置功能是否正常
-- 不想等待自动重置时间
-
----
-
-## 智能重置策略
-
-### 为什么选择 18:55 和 23:55？
-
-88Code 平台规定套餐重置需要间隔 **5 小时**。我们精心设计了两个重置时间点：
-
-#### 18:55 - 智能策略
-- **目标**：最大化利用白天的额度
-- **逻辑**：
-  - 如果套餐剩余重置次数 > 1 且未满额 → 立即重置
-  - 如果套餐剩余重置次数 = 1 → 保留给晚间使用
-  - 满额套餐不重置，节省重置次数
-
-#### 23:55 - 兜底策略
-- **目标**：确保当天额度不浪费
-- **逻辑**：
-  - 重置所有还有重置次数的套餐
-  - 避免额度浪费
-
-### 安全机制
-- 随机延迟 0-15 秒，分散服务器压力
-- 浏览器后台自动执行
-- 无需打开扩展
-- 不会影响浏览器性能
-
----
+- 每次点击循环切换：浅色 → 深色 → 浅色
 
 ## 常见问题
 
@@ -276,15 +229,15 @@
 <summary><strong>Q: 为什么显示"未登录"？</strong></summary>
 
 **A:** 请确保：
-1. 已在 [88code.ai](https://www.88code.ai) 登录
-2. 刷新扩展或重新打开
-3. 如果问题持续，请尝试退出重新登录 88Code 网站
+1. 当前服务入口仍可访问并已登录
+2. 扩展的域名配置与实际入口一致
+3. 如官网持续不可用，扩展无法读取登录信息
 </details>
 
 <details>
 <summary><strong>Q: 扩展如何获取我的登录信息？</strong></summary>
 
-**A:** 扩展会自动从 88code.ai 网站读取您的认证信息（Token），所有数据均存储在本地，不会上传到任何第三方服务器。
+**A:** 扩展会从配置的服务入口读取认证信息（Token），所有数据均存储在本地，不会上传到任何第三方服务器。
 </details>
 
 ### 数据相关
@@ -301,32 +254,7 @@
 <details>
 <summary><strong>Q: 为什么有些套餐不显示？</strong></summary>
 
-**A:** 扩展仅显示 **"活跃中"** 状态的套餐。已过期或暂停的套餐不会显示。
-</details>
-
-### 智能重置相关
-
-<details>
-<summary><strong>Q: 如何知道智能重置是否成功？</strong></summary>
-
-**A:**
-- 打开扩展，查看套餐的"可重置次数"
-- 如果次数减少，说明重置已执行
-- 查看"重置倒计时"是否更新
-</details>
-
-<details>
-<summary><strong>Q: 关闭浏览器后还会自动重置吗？</strong></summary>
-
-**A:** 不会。智能重置需要浏览器在后台运行。建议：
-- 保持浏览器常驻后台
-- 或在重置时间前确保浏览器处于运行状态
-</details>
-
-<details>
-<summary><strong>Q: 可以自定义重置时间吗？</strong></summary>
-
-**A:** 当前版本固定为 18:55 和 23:55。后续版本可能会添加自定义时间功能。
+**A:** 扩展仅显示 **"活跃中"** 的 PAYGO。其他计费周期、已过期或暂停的套餐不会显示。
 </details>
 
 ### 问题反馈
@@ -345,7 +273,7 @@
 ## 隐私与安全
 
 - **本地存储**：所有数据存储在本地，不上传到任何服务器
-- **安全认证**：自动读取 88Code 官网的认证信息
+- **安全认证**：自动读取配置入口的认证信息
 - **最小权限**：仅请求必要的浏览器权限
 - **开源透明**：完整源代码开放在 GitHub
 
@@ -417,47 +345,18 @@ pnpm dev:firefox
 
 ### 环境配置
 
-#### 集中式配置
+域名和 API 端点集中在 `lib/api/config.ts`：
 
-本扩展采用集中式配置架构，所有域名和 URL 配置都统一管理在 `lib/config/env.ts` 文件中。
-
-**默认配置：**
-- 扩展默认配置为 `88code.ai` 域名
-- 如需自定义域名（如私有部署），仅需修改一个配置文件
-
-**配置文件位置：**
-```
-lib/config/env.ts
+```typescript
+export const BASE_URL = "https://www.88code.ai"
 ```
 
-**修改域名步骤：**
+如果需要适配自维护或替代服务，请同步检查：
+- `lib/api/config.ts`：API 基础地址和接口路径
+- `contents/auth-handler.ts`：Content Script 注入域名和 token 读取 key
+- `package.json`：扩展 `host_permissions`
 
-1. 打开 `lib/config/env.ts` 文件
-2. 修改相关配置项：
-   ```typescript
-   export const ENV = {
-     BASE_DOMAIN: "your-domain.com",
-     API_BASE_URL: "https://your-domain.com",
-     WEBSITE_URL: "https://your-domain.com",
-     LOGIN_URL: "https://your-domain.com/user/login",
-     CONTENT_SCRIPT_MATCHES: [
-       "https://your-domain.com/*",
-       "https://your-domain.com/*"
-     ] as const,
-     // ...
-   }
-   ```
-3. 重新构建扩展：
-   ```bash
-   pnpm build
-   ```
-
-**优势：**
-- ✅ 单文件修改 - 域名变更只需修改一处
-- ✅ 类型安全 - TypeScript 严格类型推断
-- ✅ 零遗漏 - 所有引用自动更新
-
-更多技术细节请参考 [DEVELOPMENT.md](DEVELOPMENT.md) 和 [CLAUDE.md](CLAUDE.md)。
+更多技术细节请参考 [DEVELOPMENT.md](DEVELOPMENT.md)。
 
 ### 构建生产版本
 
@@ -519,10 +418,11 @@ pnpm test
 88code-cost/
 ├── assets/                 # 静态资源
 │   ├── logo.png           # 扩展图标 & Logo
-│   ├── preview.png        # 截图（大图）
-│   └── preview-thumb.png  # 截图（缩略图）
+│   ├── preview.png        # 主界面截图
+│   └── preview_monitor.png # 服务状态截图
 ├── components/            # React 组件
 │   ├── RefreshButton.tsx  # 刷新按钮
+│   ├── ServiceStatusPanel.tsx # 服务状态监测
 │   ├── Skeleton.tsx       # 骨架屏
 │   ├── SubscriptionCard.tsx # 套餐卡片
 │   └── UsageDisplay.tsx   # 使用情况显示
@@ -541,7 +441,6 @@ pnpm test
 │   └── index.ts           # TypeScript 类型
 ├── contents/              # Content Scripts
 │   └── auth-handler.ts    # 认证处理
-├── background.ts          # Background Service
 ├── popup.tsx              # 主弹窗
 ├── global.d.ts            # 全局类型声明
 ├── package.json           # 项目配置
@@ -698,7 +597,6 @@ git push origin feature/your-feature-name
 
 ## 相关链接
 
-- [88Code 官网](https://www.88code.ai)
 - [问题反馈](../../issues)
 - [更新日志](CHANGELOG.md)
 - [发布记录](../../releases)
@@ -712,11 +610,10 @@ git push origin feature/your-feature-name
 ---
 
 <div align="center">
-  <p><strong>由 88Code 团队打造</strong></p>
+  <p><strong>非官方维护版本</strong></p>
   <p>
-    <a href="https://www.88code.ai">官网</a> ·
     <a href="../../issues">反馈问题</a> ·
     <a href="../../releases">下载更新</a>
   </p>
-  <p><em>让 88Code 套餐管理更简单</em></p>
+  <p><em>请谨慎评估服务可用性和充值风险</em></p>
 </div>

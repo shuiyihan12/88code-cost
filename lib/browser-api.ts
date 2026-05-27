@@ -12,55 +12,6 @@ import Browser from "webextension-polyfill"
  * 优先使用 webextension-polyfill，fallback 到原生 chrome API
  */
 export const browserAPI = {
-  // Alarms API
-  alarms: {
-    create: (name: string, alarmInfo: chrome.alarms.AlarmCreateInfo) => {
-      if (typeof Browser !== "undefined" && Browser.alarms) {
-        return Browser.alarms.create(name, alarmInfo)
-      }
-      if (typeof chrome !== "undefined" && chrome.alarms) {
-        chrome.alarms.create(name, alarmInfo)
-      }
-    },
-    clear: (name: string) => {
-      if (typeof Browser !== "undefined" && Browser.alarms) {
-        return Browser.alarms.clear(name)
-      }
-      if (typeof chrome !== "undefined" && chrome.alarms) {
-        return new Promise((resolve) => {
-          chrome.alarms.clear(name, (wasCleared) => resolve(wasCleared))
-        })
-      }
-      return Promise.resolve(false)
-    },
-    clearAll: () => {
-      if (typeof Browser !== "undefined" && Browser.alarms) {
-        return Browser.alarms.clearAll()
-      }
-      if (typeof chrome !== "undefined" && chrome.alarms) {
-        return new Promise((resolve) => {
-          chrome.alarms.clearAll((wasCleared) => resolve(wasCleared))
-        })
-      }
-      return Promise.resolve(false)
-    },
-    onAlarm: {
-      addListener: (callback: (alarm: chrome.alarms.Alarm) => void) => {
-        if (typeof Browser !== "undefined" && Browser.alarms) {
-          Browser.alarms.onAlarm.addListener(callback as any)
-        } else {
-          chrome.alarms.onAlarm.addListener(callback)
-        }
-      },
-      removeListener: (callback: (alarm: chrome.alarms.Alarm) => void) => {
-        if (typeof Browser !== "undefined" && Browser.alarms) {
-          Browser.alarms.onAlarm.removeListener(callback as any)
-        } else {
-          chrome.alarms.onAlarm.removeListener(callback)
-        }
-      }
-    }
-  },
   // Storage API
   storage: {
     local: {
@@ -158,71 +109,6 @@ export const browserAPI = {
         return Browser.runtime.id
       }
       return chrome.runtime.id
-    },
-    sendMessage: (message: any) => {
-      if (typeof Browser !== "undefined" && Browser.runtime) {
-        return Browser.runtime.sendMessage(message)
-      }
-      return new Promise((resolve) => {
-        chrome.runtime.sendMessage(message, resolve)
-      })
-    },
-    onMessage: {
-      addListener: (
-        callback: (
-          message: any,
-          sender: chrome.runtime.MessageSender,
-          sendResponse: (response?: any) => void
-        ) => boolean | void
-      ) => {
-        if (typeof Browser !== "undefined" && Browser.runtime) {
-          Browser.runtime.onMessage.addListener(callback as any)
-        } else {
-          chrome.runtime.onMessage.addListener(callback)
-        }
-      },
-      removeListener: (
-        callback: (
-          message: any,
-          sender: chrome.runtime.MessageSender,
-          sendResponse: (response?: any) => void
-        ) => boolean | void
-      ) => {
-        if (typeof Browser !== "undefined" && Browser.runtime) {
-          Browser.runtime.onMessage.removeListener(callback as any)
-        } else {
-          chrome.runtime.onMessage.removeListener(callback)
-        }
-      }
-    },
-    onInstalled: {
-      addListener: (
-        callback: (details: chrome.runtime.InstalledDetails) => void
-      ) => {
-        if (typeof Browser !== "undefined" && Browser.runtime) {
-          Browser.runtime.onInstalled.addListener(callback as any)
-        } else {
-          chrome.runtime.onInstalled.addListener(callback)
-        }
-      }
-    },
-    onStartup: {
-      addListener: (callback: () => void) => {
-        if (typeof Browser !== "undefined" && Browser.runtime) {
-          Browser.runtime.onStartup.addListener(callback as any)
-        } else if (chrome.runtime?.onStartup) {
-          chrome.runtime.onStartup.addListener(callback)
-        }
-      }
-    },
-    onSuspend: {
-      addListener: (callback: () => void) => {
-        if (typeof Browser !== "undefined" && Browser.runtime && Browser.runtime.onSuspend) {
-          Browser.runtime.onSuspend.addListener(callback as any)
-        } else if (chrome.runtime?.onSuspend) {
-          chrome.runtime.onSuspend.addListener(callback)
-        }
-      }
     }
   },
 
@@ -236,54 +122,5 @@ export const browserAPI = {
         chrome.cookies.getAll(details, resolve)
       })
     }
-  },
-
-  // Action API (跨浏览器兼容)
-  action: {
-    setIcon: (details: chrome.action.TabIconDetails) => {
-      // Firefox MV2 使用 browser.browserAction
-      if (typeof Browser !== "undefined" && Browser.browserAction) {
-        return Browser.browserAction.setIcon(details as any)
-      }
-      // Chrome MV3 使用 chrome.action
-      if (typeof chrome !== "undefined" && chrome.action) {
-        return new Promise<void>((resolve) => {
-          chrome.action.setIcon(details, () => resolve())
-        })
-      }
-      // Chrome MV2 使用 chrome.browserAction
-      if (typeof chrome !== "undefined" && chrome.browserAction) {
-        return new Promise<void>((resolve) => {
-          chrome.browserAction.setIcon(details as any, () => resolve())
-        })
-      }
-      return Promise.resolve()
-    }
   }
-}
-
-/**
- * 检测当前浏览器类型
- */
-export function getBrowserType(): "chrome" | "firefox" | "edge" | "unknown" {
-  const userAgent = navigator.userAgent.toLowerCase()
-
-  if (userAgent.includes("edg/")) {
-    return "edge"
-  }
-  if (userAgent.includes("firefox")) {
-    return "firefox"
-  }
-  if (userAgent.includes("chrome")) {
-    return "chrome"
-  }
-
-  return "unknown"
-}
-
-/**
- * 检查是否支持 MV3
- */
-export function supportsMV3(): boolean {
-  return typeof chrome !== "undefined" && chrome.runtime?.getManifest?.()?.manifest_version === 3
 }

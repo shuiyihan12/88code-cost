@@ -65,9 +65,6 @@ class Logger {
 export const popupLogger = new Logger({ prefix: "Popup", level: "info" })
 export const apiLogger = new Logger({ prefix: "API", level: "info" })
 export const storageLogger = new Logger({ prefix: "Storage", level: "info" })
-export const resetLogger = new Logger({ prefix: "ResetTracker", level: "info" })
-export const resetTimeLogger = new Logger({ prefix: "ResetTime", level: "info" })
-export const backgroundLogger = new Logger({ prefix: "Background", level: "info" })
 
 // 默认导出
 export default Logger

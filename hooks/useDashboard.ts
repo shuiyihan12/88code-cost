@@ -1,11 +1,6 @@
 /**
  * useDashboard Hook
- * 管理 Dashboard 统计数据，优化为秒开
- *
- * 优化策略：
- * 1. 始终从缓存读取（background service worker 负责预取数据）
- * 2. 监听 storage 变化，自动更新 UI
- * 3. 手动刷新时通知 background worker 重新获取
+ * 管理 Dashboard 统计数据。
  */
 
 import { useEffect, useState, useCallback } from "react"
@@ -91,7 +86,6 @@ export function useDashboard(shouldFetch: boolean) {
     try {
       log("开始手动刷新...")
 
-      // 直接调用 API（避免依赖 background worker，解决 Service Worker 挂起问题）
       const apiResponse = await fetchDashboard()
       const duration = Date.now() - refreshStartTime
 
@@ -116,9 +110,6 @@ export function useDashboard(shouldFetch: boolean) {
   useEffect(() => {
     loadFromCache()
   }, [shouldFetch])
-
-  // 不再监听 storage 变化（已移除 background worker 的定期数据获取）
-  // 数据刷新完全由 popup 的手动刷新和自动刷新定时器控制
 
   return {
     dashboard,
